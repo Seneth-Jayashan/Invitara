@@ -1,12 +1,12 @@
-import { Module } from '@nestjs/common';
-import { PassportModule } from '@nestjs/passport';
-import { SupabaseStrategy } from './supabase.strategy';
-import { AuthController } from './auth.controller';
-import { PrismaModule } from '../prisma/prisma.module';
+import { Global, Module } from '@nestjs/common';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { SupabaseAuthGuard } from './supabase-auth.guard.js';
 
+@Global()
 @Module({
-  imports: [PassportModule, PrismaModule],
   controllers: [AuthController],
-  providers: [SupabaseStrategy],
+  providers: [AuthService, SupabaseAuthGuard],
+  exports: [AuthService, SupabaseAuthGuard],
 })
 export class AuthModule {}
