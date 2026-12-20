@@ -16,10 +16,11 @@ ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=demo-public-key
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
 ENV NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/frontend/node_modules ./frontend/node_modules
 COPY frontend ./frontend
-RUN pnpm --filter frontend build
+RUN ./frontend/node_modules/.bin/next build frontend
 
 FROM node:22-alpine AS runner
 WORKDIR /app
@@ -32,4 +33,3 @@ COPY --from=builder /app/frontend/public ./frontend/public
 
 EXPOSE 3000
 CMD ["node", "frontend/server.js"]
-
