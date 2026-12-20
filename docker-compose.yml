@@ -31,6 +31,50 @@ services:
       retries: 5
     restart: unless-stopped
 
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: invitara_backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PORT: 3001
+      NODE_ENV: production
+      DATABASE_URL: postgresql://invitara_user:invitara_password@postgres:5432/invitara_db
+      DIRECT_URL: postgresql://invitara_user:invitara_password@postgres:5432/invitara_db
+      REDIS_URL: redis://redis:6379
+      FRONTEND_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000
+      PASS_SIGNING_SECRET: invitara-local-docker-pass-secret-change-me
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-invitara-local-jwt-secret-dev-only}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      LOCAL_AUTH_BYPASS: 'true'
+    ports:
+      - '3001:3001'
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-https://example.supabase.co}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-demo-public-key}
+    container_name: invitara_frontend
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+    ports:
+      - '3000:3000'
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   redis_data:
