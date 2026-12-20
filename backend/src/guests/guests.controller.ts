@@ -33,8 +33,14 @@ export class GuestsController {
     @Query('search') search?: string,
     @Query('status') status?: string,
     @Query('group') group?: string,
+    @Query('functionTag') functionTag?: string,
   ) {
-    return this.guestsService.listGuests(eventId, user, { search, status, group });
+    return this.guestsService.listGuests(eventId, user, {
+      search,
+      status,
+      group,
+      functionTag,
+    });
   }
 
   @Post('guests')
@@ -75,6 +81,15 @@ export class GuestsController {
     return this.guestsService.updateGuest(eventId, guestId, user, dto);
   }
 
+  @Post('guests/:guestId/whatsapp-sent')
+  markWhatsappSent(
+    @Param('eventId') eventId: string,
+    @Param('guestId') guestId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.guestsService.markWhatsappSent(eventId, guestId, user);
+  }
+
   @Delete('guests/:guestId')
   deleteGuest(
     @Param('eventId') eventId: string,
@@ -103,4 +118,3 @@ export class GuestsController {
     return this.guestsService.verifyQrCheckIn(eventId, user, dto.token);
   }
 }
-

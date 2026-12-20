@@ -29,6 +29,20 @@ export class SupabaseAuthGuard implements CanActivate {
       .switchToHttp()
       .getRequest<{ headers: Record<string, string | undefined>; user?: unknown }>();
     const authHeader = request.headers.authorization;
+
+    // Local Docker development mode (never enabled in cloud production)
+    if (
+      process.env.LOCAL_AUTH_BYPASS === 'true' &&
+      authHeader === 'Bearer invitara-local-docker-session'
+    ) {
+      request.user = await this.authService.syncUserFromJwt({
+        sub: 'local-docker-studio-owner',
+        email: 'studio@invitara.local',
+        user_metadata: { full_name: 'Invitara Local Studio' },
+      });
+      return true;
+    }
+
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new UnauthorizedException('Missing Bearer authorization token');
     }
@@ -70,4 +84,3 @@ export class SupabaseAuthGuard implements CanActivate {
     return true;
   }
 }
-

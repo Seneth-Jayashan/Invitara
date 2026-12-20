@@ -23,6 +23,18 @@ export enum RsvpStatusDto {
   WAITLISTED = 'WAITLISTED',
 }
 
+export enum SalutationTypeDto {
+  SOLO = 'SOLO',
+  COUPLE = 'COUPLE',
+  FAMILY = 'FAMILY',
+}
+
+export enum ApprovalStatusDto {
+  APPROVED = 'APPROVED',
+  PENDING_APPROVAL = 'PENDING_APPROVAL',
+  REJECTED = 'REJECTED',
+}
+
 export class CreateGuestDto {
   @IsString()
   @MinLength(1)
@@ -43,6 +55,20 @@ export class CreateGuestDto {
   @IsString()
   @MaxLength(60)
   groupName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  side?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  functionTag?: string;
+
+  @IsOptional()
+  @IsEnum(SalutationTypeDto)
+  salutationType?: SalutationTypeDto;
 
   @IsOptional()
   @IsEnum(RsvpStatusDto)
@@ -89,8 +115,26 @@ export class UpdateGuestDto {
   groupName?: string | null;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  side?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  functionTag?: string | null;
+
+  @IsOptional()
+  @IsEnum(SalutationTypeDto)
+  salutationType?: SalutationTypeDto;
+
+  @IsOptional()
   @IsEnum(RsvpStatusDto)
   rsvpStatus?: RsvpStatusDto;
+
+  @IsOptional()
+  @IsEnum(ApprovalStatusDto)
+  approvalStatus?: ApprovalStatusDto;
 
   @IsOptional()
   @IsInt()
@@ -108,6 +152,17 @@ export class UpdateGuestDto {
   @IsString()
   @MaxLength(300)
   dietaryNotes?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  tableId?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  seatNumber?: number | null;
 }
 
 export class ImportGuestsDto {
@@ -130,4 +185,3 @@ export class VerifyCheckInDto {
   @MaxLength(256)
   token!: string;
 }
-

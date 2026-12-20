@@ -9,6 +9,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { EventsModule } from './events/events.module.js';
 import { GuestsModule } from './guests/guests.module.js';
 import { PublicInvitationsModule } from './public-invitations/public-invitations.module.js';
+import { SeatingModule } from './seating/seating.module.js';
+import { PlanningModule } from './planning/planning.module.js';
 import { HealthController } from './health/health.controller.js';
 
 @Module({
@@ -25,6 +27,8 @@ import { HealthController } from './health/health.controller.js';
     EventsModule,
     GuestsModule,
     PublicInvitationsModule,
+    SeatingModule,
+    PlanningModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

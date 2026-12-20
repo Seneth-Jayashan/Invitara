@@ -53,6 +53,16 @@ export class EventsService {
     return sanitized;
   }
 
+  private sanitizePhotoUrls(urls?: string[]): string[] | undefined {
+    if (!urls) return undefined;
+    const result: string[] = [];
+    for (const u of urls) {
+      const safe = sanitizeExternalUrl(u);
+      if (safe) result.push(safe);
+    }
+    return result;
+  }
+
   async assertEventAccess(eventId: string, userId: string) {
     const event = await this.prisma.event.findUnique({
       where: { id: eventId },
@@ -167,6 +177,7 @@ export class EventsService {
     }
 
     const registryLinks = this.sanitizeRegistryLinks(dto.registryLinks);
+    const galleryPhotos = this.sanitizePhotoUrls(dto.galleryPhotos);
 
     const isPasswordProtected = Boolean(dto.isPasswordProtected);
     let accessPinHash: string | null = null;
@@ -189,6 +200,8 @@ export class EventsService {
         slug,
         subtitle: dto.subtitle?.trim() || null,
         description: dto.description?.trim() || null,
+        storyTitle: dto.storyTitle?.trim() || null,
+        storyBody: dto.storyBody?.trim() || null,
         hostNames: dto.hostNames?.trim() || null,
         eventType: dto.eventType ?? 'WEDDING',
         status: dto.status ?? 'DRAFT',
@@ -201,22 +214,38 @@ export class EventsService {
         isVirtual: Boolean(dto.isVirtual),
         virtualMeetingUrl,
         coverImageUrl,
-        themeId: dto.themeId || 'champagne-editorial',
+        themeId: dto.themeId || 'ariya-pearl',
+        openingStyle: dto.openingStyle || 'pearl-seal',
+        musicTrackId: dto.musicTrackId || null,
         designConfig: (dto.designConfig ?? {
-          accentColor: '#b45309',
+          accentColor: '#c81e51',
           envelopeReveal: true,
           fontStyle: 'editorial',
           showCountdown: true,
         }) as Prisma.InputJsonValue,
+        sectionsConfig: (dto.sectionsConfig ?? [
+          { id: 'story', label: 'Our Story', enabled: true },
+          { id: 'events', label: 'Function Schedule', enabled: true },
+          { id: 'venue', label: 'Venue & Map', enabled: true },
+          { id: 'gallery', label: 'Photo Gallery', enabled: true },
+          { id: 'seating', label: 'Find Your Table', enabled: true },
+          { id: 'faq', label: 'Guest FAQs', enabled: true },
+          { id: 'rsvp', label: 'Live RSVP', enabled: true },
+        ]) as unknown as Prisma.InputJsonValue,
         scheduleItems: (dto.scheduleItems ?? []) as unknown as Prisma.InputJsonValue,
         faqItems: (dto.faqItems ?? []) as unknown as Prisma.InputJsonValue,
         dressCode: dto.dressCode?.trim() || null,
         registryLinks: (registryLinks ?? []) as unknown as Prisma.InputJsonValue,
+        galleryPhotos: (galleryPhotos ?? []) as unknown as Prisma.InputJsonValue,
+        whatsappTemplate:
+          dto.whatsappTemplate?.trim() ||
+          'Dear {salutation}, you are warmly invited to {title} on {date}! Open your personal card & RSVP here: {link}',
         rsvpDeadline: dto.rsvpDeadline ? new Date(dto.rsvpDeadline) : null,
         maxCapacity: dto.maxCapacity ?? null,
         allowPlusOnes: dto.allowPlusOnes ?? true,
         requireApproval: dto.requireApproval ?? false,
         collectDietary: dto.collectDietary ?? true,
+        seatingPublished: dto.seatingPublished ?? false,
         isPasswordProtected,
         accessPinHash,
         activities: {
@@ -271,6 +300,10 @@ export class EventsService {
     if (dto.subtitle !== undefined) data.subtitle = dto.subtitle?.trim() || null;
     if (dto.description !== undefined)
       data.description = dto.description?.trim() || null;
+    if (dto.storyTitle !== undefined)
+      data.storyTitle = dto.storyTitle?.trim() || null;
+    if (dto.storyBody !== undefined)
+      data.storyBody = dto.storyBody?.trim() || null;
     if (dto.hostNames !== undefined) data.hostNames = dto.hostNames?.trim() || null;
     if (dto.eventType !== undefined) data.eventType = dto.eventType;
     if (dto.status !== undefined) data.status = dto.status;
@@ -309,8 +342,12 @@ export class EventsService {
       data.coverImageUrl = sanitized;
     }
     if (dto.themeId !== undefined) data.themeId = dto.themeId;
+    if (dto.openingStyle !== undefined) data.openingStyle = dto.openingStyle;
+    if (dto.musicTrackId !== undefined) data.musicTrackId = dto.musicTrackId;
     if (dto.designConfig !== undefined)
       data.designConfig = dto.designConfig as Prisma.InputJsonValue;
+    if (dto.sectionsConfig !== undefined)
+      data.sectionsConfig = dto.sectionsConfig as unknown as Prisma.InputJsonValue;
     if (dto.scheduleItems !== undefined)
       data.scheduleItems = dto.scheduleItems as unknown as Prisma.InputJsonValue;
     if (dto.faqItems !== undefined)
@@ -319,6 +356,13 @@ export class EventsService {
     if (dto.registryLinks !== undefined) {
       data.registryLinks = (this.sanitizeRegistryLinks(dto.registryLinks) ??
         []) as unknown as Prisma.InputJsonValue;
+    }
+    if (dto.galleryPhotos !== undefined) {
+      data.galleryPhotos = (this.sanitizePhotoUrls(dto.galleryPhotos) ??
+        []) as unknown as Prisma.InputJsonValue;
+    }
+    if (dto.whatsappTemplate !== undefined) {
+      data.whatsappTemplate = dto.whatsappTemplate?.trim() || null;
     }
     if (dto.rsvpDeadline !== undefined) {
       data.rsvpDeadline = dto.rsvpDeadline ? new Date(dto.rsvpDeadline) : null;
@@ -329,6 +373,8 @@ export class EventsService {
       data.requireApproval = dto.requireApproval;
     if (dto.collectDietary !== undefined)
       data.collectDietary = dto.collectDietary;
+    if (dto.seatingPublished !== undefined)
+      data.seatingPublished = dto.seatingPublished;
 
     if (dto.isPasswordProtected !== undefined) {
       data.isPasswordProtected = dto.isPasswordProtected;
@@ -385,6 +431,8 @@ export class EventsService {
         slug: createEventSlug(copyTitle),
         subtitle: existing.subtitle,
         description: existing.description,
+        storyTitle: existing.storyTitle,
+        storyBody: existing.storyBody,
         hostNames: existing.hostNames,
         eventType: existing.eventType,
         status: 'DRAFT',
@@ -398,16 +446,22 @@ export class EventsService {
         virtualMeetingUrl: existing.virtualMeetingUrl,
         coverImageUrl: existing.coverImageUrl,
         themeId: existing.themeId,
+        openingStyle: existing.openingStyle,
+        musicTrackId: existing.musicTrackId,
         designConfig: (existing.designConfig ?? {}) as Prisma.InputJsonValue,
+        sectionsConfig: (existing.sectionsConfig ?? []) as Prisma.InputJsonValue,
         scheduleItems: (existing.scheduleItems ?? []) as Prisma.InputJsonValue,
         faqItems: (existing.faqItems ?? []) as Prisma.InputJsonValue,
         dressCode: existing.dressCode,
         registryLinks: (existing.registryLinks ?? []) as Prisma.InputJsonValue,
+        galleryPhotos: (existing.galleryPhotos ?? []) as Prisma.InputJsonValue,
+        whatsappTemplate: existing.whatsappTemplate,
         rsvpDeadline: existing.rsvpDeadline,
         maxCapacity: existing.maxCapacity,
         allowPlusOnes: existing.allowPlusOnes,
         requireApproval: existing.requireApproval,
         collectDietary: existing.collectDietary,
+        seatingPublished: false,
         isPasswordProtected: false,
         accessPinHash: null,
         activities: {
@@ -608,4 +662,3 @@ export class EventsService {
     };
   }
 }
-

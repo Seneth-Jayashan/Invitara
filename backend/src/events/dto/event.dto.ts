@@ -17,8 +17,9 @@ import { Type } from 'class-transformer';
 
 export enum EventTypeDto {
   WEDDING = 'WEDDING',
-  CORPORATE = 'CORPORATE',
   BIRTHDAY = 'BIRTHDAY',
+  PARTIES = 'PARTIES',
+  CORPORATE = 'CORPORATE',
   GALA = 'GALA',
   CONFERENCE = 'CONFERENCE',
   RELIGIOUS = 'RELIGIOUS',
@@ -52,6 +53,16 @@ export class ScheduleItemDto {
   @IsString()
   @MaxLength(120)
   location?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  icon?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  functionTag?: string;
 }
 
 export class FaqItemDto {
@@ -77,6 +88,19 @@ export class RegistryLinkDto {
   url!: string;
 }
 
+export class SectionConfigDto {
+  @IsString()
+  @MaxLength(40)
+  id!: string;
+
+  @IsString()
+  @MaxLength(80)
+  label!: string;
+
+  @IsBoolean()
+  enabled!: boolean;
+}
+
 export class CreateEventDto {
   @IsString()
   @MinLength(2)
@@ -92,6 +116,16 @@ export class CreateEventDto {
   @IsString()
   @MaxLength(4000)
   description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  storyTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  storyBody?: string;
 
   @IsOptional()
   @IsString()
@@ -153,8 +187,24 @@ export class CreateEventDto {
   themeId?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  openingStyle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  musicTrackId?: string;
+
+  @IsOptional()
   @IsObject()
   designConfig?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SectionConfigDto)
+  sectionsConfig?: SectionConfigDto[];
 
   @IsOptional()
   @IsArray()
@@ -180,6 +230,15 @@ export class CreateEventDto {
   registryLinks?: RegistryLinkDto[];
 
   @IsOptional()
+  @IsArray()
+  galleryPhotos?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  whatsappTemplate?: string;
+
+  @IsOptional()
   @IsDateString()
   rsvpDeadline?: string;
 
@@ -200,6 +259,10 @@ export class CreateEventDto {
   @IsOptional()
   @IsBoolean()
   collectDietary?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  seatingPublished?: boolean;
 
   @IsOptional()
   @IsBoolean()
@@ -228,6 +291,16 @@ export class UpdateEventDto {
   @IsString()
   @MaxLength(4000)
   description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(160)
+  storyTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  storyBody?: string;
 
   @IsOptional()
   @IsString()
@@ -290,8 +363,24 @@ export class UpdateEventDto {
   themeId?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  openingStyle?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  musicTrackId?: string | null;
+
+  @IsOptional()
   @IsObject()
   designConfig?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SectionConfigDto)
+  sectionsConfig?: SectionConfigDto[];
 
   @IsOptional()
   @IsArray()
@@ -317,6 +406,15 @@ export class UpdateEventDto {
   registryLinks?: RegistryLinkDto[];
 
   @IsOptional()
+  @IsArray()
+  galleryPhotos?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  whatsappTemplate?: string;
+
+  @IsOptional()
   @IsDateString()
   rsvpDeadline?: string | null;
 
@@ -340,6 +438,10 @@ export class UpdateEventDto {
 
   @IsOptional()
   @IsBoolean()
+  seatingPublished?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   isPasswordProtected?: boolean;
 
   @IsOptional()
@@ -359,4 +461,3 @@ export class EventQueryDto {
   @IsEnum(EventStatusDto)
   status?: EventStatusDto;
 }
-

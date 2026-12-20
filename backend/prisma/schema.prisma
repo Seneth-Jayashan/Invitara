@@ -9,19 +9,19 @@ datasource db {
 }
 
 model User {
-  id               String               @id @default(uuid())
-  email            String               @unique
-  name             String?
-  avatarUrl        String?
-  role             Role                 @default(USER)
-  planTier         PlanTier             @default(FREE)
-  supabaseUserId   String               @unique
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
-  organizations    Organization[]       @relation("OrganizationOwner")
-  memberships      OrganizationMember[]
-  createdEvents    Event[]              @relation("EventCreator")
-  activityLogs     EventActivity[]
+  id             String               @id @default(uuid())
+  email          String               @unique
+  name           String?
+  avatarUrl      String?
+  role           Role                 @default(USER)
+  planTier       PlanTier             @default(FREE)
+  supabaseUserId String               @unique
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  organizations  Organization[]       @relation("OrganizationOwner")
+  memberships    OrganizationMember[]
+  createdEvents  Event[]              @relation("EventCreator")
+  activityLogs   EventActivity[]
 }
 
 enum Role {
@@ -37,17 +37,17 @@ enum PlanTier {
 }
 
 model Organization {
-  id          String               @id @default(uuid())
-  name        String
-  slug        String               @unique
-  brandColor  String               @default("#1d4ed8")
-  logoUrl     String?
-  ownerId     String
-  owner       User                 @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  members     OrganizationMember[]
-  events      Event[]
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  id         String               @id @default(uuid())
+  name       String
+  slug       String               @unique
+  brandColor String               @default("#c81e51")
+  logoUrl    String?
+  ownerId    String
+  owner      User                 @relation("OrganizationOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members    OrganizationMember[]
+  events     Event[]
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
 
   @@index([ownerId])
 }
@@ -73,46 +73,60 @@ enum OrgRole {
 }
 
 model Event {
-  id                   String               @id @default(uuid())
-  organizationId       String
-  creatorId            String
-  title                String
-  slug                 String               @unique
-  subtitle             String?
-  description          String?
-  hostNames            String?
-  eventType            EventType            @default(WEDDING)
-  status               EventStatus          @default(DRAFT)
-  startsAt             DateTime
-  endsAt               DateTime?
-  timezone             String               @default("UTC")
-  venueName            String?
-  venueAddress         String?
-  venueMapUrl          String?
-  isVirtual            Boolean              @default(false)
-  virtualMeetingUrl    String?
-  coverImageUrl        String?
-  themeId              String               @default("champagne-editorial")
-  designConfig         Json?
-  scheduleItems        Json?
-  faqItems             Json?
-  dressCode            String?
-  registryLinks        Json?
-  rsvpDeadline         DateTime?
-  maxCapacity          Int?
-  allowPlusOnes        Boolean              @default(true)
-  requireApproval      Boolean              @default(false)
-  collectDietary       Boolean              @default(true)
-  isPasswordProtected  Boolean              @default(false)
-  accessPinHash        String?
-  viewCount            Int                  @default(0)
-  organization         Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  creator              User                 @relation("EventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  guests               Guest[]
-  dispatches           InvitationDispatch[]
-  activities           EventActivity[]
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  id                      String               @id @default(uuid())
+  organizationId          String
+  creatorId               String
+  title                   String
+  slug                    String               @unique
+  subtitle                String?
+  description             String?
+  storyTitle              String?
+  storyBody               String?
+  hostNames               String?
+  eventType               EventType            @default(WEDDING)
+  status                  EventStatus          @default(DRAFT)
+  startsAt                DateTime
+  endsAt                  DateTime?
+  timezone                String               @default("UTC")
+  venueName               String?
+  venueAddress            String?
+  venueMapUrl             String?
+  isVirtual               Boolean              @default(false)
+  virtualMeetingUrl       String?
+  coverImageUrl           String?
+  themeId                 String               @default("ariya-pearl")
+  openingStyle            String               @default("pearl-seal")
+  musicTrackId            String?
+  designConfig            Json?
+  sectionsConfig          Json?
+  scheduleItems           Json?
+  faqItems                Json?
+  dressCode               String?
+  registryLinks           Json?
+  galleryPhotos           Json?
+  whatsappTemplate        String?
+  rsvpDeadline            DateTime?
+  maxCapacity             Int?
+  allowPlusOnes           Boolean              @default(true)
+  requireApproval         Boolean              @default(false)
+  collectDietary          Boolean              @default(true)
+  seatingPublished        Boolean              @default(false)
+  isPasswordProtected     Boolean              @default(false)
+  accessPinHash           String?
+  viewCount               Int                  @default(0)
+  organization            Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  creator                 User                 @relation("EventCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  guests                  Guest[]
+  dispatches              InvitationDispatch[]
+  activities              EventActivity[]
+  seatingTables           SeatingTable[]
+  planningTasks           PlanningTask[]
+  budgetItems             BudgetItem[]
+  vendors                 VendorItem[]
+  coPlanners              CoPlanner[]
+  guestPhotos             GuestPhoto[]
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
 
   @@index([organizationId])
   @@index([creatorId])
@@ -122,8 +136,9 @@ model Event {
 
 enum EventType {
   WEDDING
-  CORPORATE
   BIRTHDAY
+  PARTIES
+  CORPORATE
   GALA
   CONFERENCE
   RELIGIOUS
@@ -138,6 +153,18 @@ enum EventStatus {
   CANCELLED
 }
 
+enum SalutationType {
+  SOLO
+  COUPLE
+  FAMILY
+}
+
+enum ApprovalStatus {
+  APPROVED
+  PENDING_APPROVAL
+  REJECTED
+}
+
 model Guest {
   id              String               @id @default(uuid())
   eventId         String
@@ -145,7 +172,11 @@ model Guest {
   email           String?
   phone           String?
   groupName       String?
+  side            String?
+  functionTag     String?
+  salutationType  SalutationType       @default(SOLO)
   rsvpStatus      RsvpStatus           @default(PENDING)
+  approvalStatus  ApprovalStatus       @default(APPROVED)
   plusOnesAllowed Int                  @default(1)
   plusOnesCount   Int                  @default(0)
   dietaryNotes    String?
@@ -154,11 +185,16 @@ model Guest {
   customAnswers   Json?
   inviteToken     String               @unique
   qrCodeToken     String               @unique
+  tableId         String?
+  seatNumber      Int?
   invitedAt       DateTime?
+  whatsappSentAt  DateTime?
+  openedAt        DateTime?
   respondedAt     DateTime?
   checkedInAt     DateTime?
   checkedInBy     String?
   event           Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  table           SeatingTable?        @relation(fields: [tableId], references: [id], onDelete: SetNull)
   dispatches      InvitationDispatch[]
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
@@ -166,6 +202,7 @@ model Guest {
   @@index([eventId])
   @@index([eventId, rsvpStatus])
   @@index([eventId, email])
+  @@index([tableId])
 }
 
 enum RsvpStatus {
@@ -176,16 +213,114 @@ enum RsvpStatus {
   WAITLISTED
 }
 
-model InvitationDispatch {
-  id        String          @id @default(uuid())
+model SeatingTable {
+  id        String     @id @default(uuid())
   eventId   String
-  guestId   String
-  channel   DispatchChannel @default(LINK)
-  status    DispatchStatus  @default(SENT)
-  sentAt    DateTime        @default(now())
-  openedAt  DateTime?
-  event     Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  guest     Guest           @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  name      String
+  shape     TableShape @default(ROUND)
+  capacity  Int        @default(8)
+  posX      Int        @default(100)
+  posY      Int        @default(100)
+  rotation  Int        @default(0)
+  event     Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guests    Guest[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([eventId])
+}
+
+enum TableShape {
+  ROUND
+  SQUARE
+  LONG
+  HEAD
+}
+
+model PlanningTask {
+  id        String   @id @default(uuid())
+  eventId   String
+  title     String
+  category  String   @default("General")
+  dueDate   DateTime?
+  completed Boolean  @default(false)
+  assignee  String?
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model BudgetItem {
+  id              String   @id @default(uuid())
+  eventId         String
+  title           String
+  category        String   @default("Venue & Catering")
+  estimatedAmount Float    @default(0)
+  actualAmount    Float    @default(0)
+  depositPaid     Float    @default(0)
+  notes           String?
+  event           Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model VendorItem {
+  id        String   @id @default(uuid())
+  eventId   String
+  name      String
+  category  String   @default("Photography")
+  phone     String?
+  email     String?
+  status    String   @default("Booked")
+  notes     String?
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model CoPlanner {
+  id          String   @id @default(uuid())
+  eventId     String
+  name        String
+  email       String
+  roleLabel   String   @default("Family Co-Planner")
+  permissions Json
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model GuestPhoto {
+  id           String   @id @default(uuid())
+  eventId      String
+  uploaderName String
+  imageUrl     String
+  caption      String?
+  approved     Boolean  @default(false)
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+
+  @@index([eventId])
+}
+
+model InvitationDispatch {
+  id       String          @id @default(uuid())
+  eventId  String
+  guestId  String
+  channel  DispatchChannel @default(LINK)
+  status   DispatchStatus  @default(SENT)
+  sentAt   DateTime        @default(now())
+  openedAt DateTime?
+  event    Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  guest    Guest           @relation(fields: [guestId], references: [id], onDelete: Cascade)
 
   @@index([eventId])
   @@index([guestId])
@@ -229,4 +364,6 @@ enum ActivityType {
   RSVP_SUBMITTED
   GUEST_CHECKED_IN
   INVITE_DISPATCHED
+  SEATING_UPDATED
+  PLANNING_UPDATED
 }

@@ -53,6 +53,15 @@ export class PublicInvitationsController {
     return this.publicInvitationsService.submitRsvp(slug, dto);
   }
 
+  @Post('invitations/:slug/photos')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  submitPhoto(
+    @Param('slug') slug: string,
+    @Body() body: { uploaderName: string; imageUrl: string; caption?: string },
+  ) {
+    return this.publicInvitationsService.submitGuestPhoto(slug, body);
+  }
+
   @Get('invitations/:slug/calendar.ics')
   @Header('Content-Type', 'text/calendar; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="event.ics"')
@@ -65,4 +74,3 @@ export class PublicInvitationsController {
     return this.publicInvitationsService.getPassDetails(token);
   }
 }
-

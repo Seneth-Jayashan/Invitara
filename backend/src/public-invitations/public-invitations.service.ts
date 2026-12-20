@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
   escapeIcsText,
   generateSecureToken,
+  sanitizeExternalUrl,
   signPassPayload,
   verifyAccessPin,
   verifySignedPassPayload,
@@ -50,9 +51,17 @@ export class PublicInvitationsService {
         guests: {
           select: {
             id: true,
+            fullName: true,
             rsvpStatus: true,
             plusOnesCount: true,
+            seatNumber: true,
+            table: { select: { name: true } },
           },
+        },
+        guestPhotos: {
+          where: { approved: true },
+          orderBy: { createdAt: 'desc' },
+          take: 24,
         },
       },
     });
@@ -73,13 +82,13 @@ export class PublicInvitationsService {
           hostNames: event.hostNames,
           eventType: event.eventType,
           themeId: event.themeId,
+          openingStyle: event.openingStyle,
           designConfig: event.designConfig,
           organization: event.organization,
         };
       }
     }
 
-    // Record view asynchronously without failing request if DB write hiccups
     await this.prisma.event
       .update({
         where: { id: event.id },
@@ -95,8 +104,18 @@ export class PublicInvitationsService {
     if (inviteToken) {
       const guest = await this.prisma.guest.findFirst({
         where: { eventId: event.id, inviteToken },
+        include: { table: { select: { name: true } } },
       });
       if (guest) {
+        if (!guest.openedAt) {
+          await this.prisma.guest
+            .update({
+              where: { id: guest.id },
+              data: { openedAt: new Date() },
+            })
+            .catch(() => undefined);
+        }
+
         const pass =
           guest.rsvpStatus === 'ATTENDING'
             ? await this.buildGuestPass(guest.qrCodeToken)
@@ -105,17 +124,31 @@ export class PublicInvitationsService {
         personalizedGuest = {
           fullName: guest.fullName,
           email: guest.email,
+          salutationType: guest.salutationType,
           rsvpStatus: guest.rsvpStatus,
+          approvalStatus: guest.approvalStatus,
           plusOnesAllowed: guest.plusOnesAllowed,
           plusOnesCount: guest.plusOnesCount,
           dietaryNotes: guest.dietaryNotes,
           songRequest: guest.songRequest,
           personalMessage: guest.personalMessage,
           inviteToken: guest.inviteToken,
+          tableName: guest.table?.name ?? null,
+          seatNumber: guest.seatNumber,
           ...(pass ? { pass } : {}),
         };
       }
     }
+
+    const seatingDirectory = event.seatingPublished
+      ? event.guests
+          .filter((g) => g.table?.name)
+          .map((g) => ({
+            fullName: g.fullName,
+            tableName: g.table!.name,
+            seatNumber: g.seatNumber,
+          }))
+      : [];
 
     return {
       locked: false,
@@ -124,6 +157,8 @@ export class PublicInvitationsService {
       title: event.title,
       subtitle: event.subtitle,
       description: event.description,
+      storyTitle: event.storyTitle,
+      storyBody: event.storyBody,
       hostNames: event.hostNames,
       eventType: event.eventType,
       startsAt: event.startsAt,
@@ -136,11 +171,16 @@ export class PublicInvitationsService {
       virtualMeetingUrl: event.virtualMeetingUrl,
       coverImageUrl: event.coverImageUrl,
       themeId: event.themeId,
+      openingStyle: event.openingStyle,
+      musicTrackId: event.musicTrackId,
       designConfig: event.designConfig,
+      sectionsConfig: event.sectionsConfig ?? [],
       scheduleItems: event.scheduleItems ?? [],
       faqItems: event.faqItems ?? [],
       dressCode: event.dressCode,
       registryLinks: event.registryLinks ?? [],
+      galleryPhotos: event.galleryPhotos ?? [],
+      guestPhotos: event.guestPhotos,
       rsvpDeadline: event.rsvpDeadline,
       maxCapacity: event.maxCapacity,
       remainingCapacity:
@@ -148,7 +188,10 @@ export class PublicInvitationsService {
           ? Math.max(0, event.maxCapacity - confirmedHeadcount)
           : null,
       allowPlusOnes: event.allowPlusOnes,
+      requireApproval: event.requireApproval,
       collectDietary: event.collectDietary,
+      seatingPublished: event.seatingPublished,
+      seatingDirectory,
       organization: event.organization,
       personalizedGuest,
     };
@@ -224,6 +267,9 @@ export class PublicInvitationsService {
       }
     }
 
+    const needsHostApproval =
+      !existingGuest && Boolean(event.requireApproval) && finalStatus === 'ATTENDING';
+
     const savedGuest = existingGuest
       ? await this.prisma.guest.update({
           where: { id: existingGuest.id },
@@ -249,6 +295,7 @@ export class PublicInvitationsService {
             phone: dto.phone?.trim() || null,
             groupName: 'Public RSVP',
             rsvpStatus: finalStatus,
+            approvalStatus: needsHostApproval ? 'PENDING_APPROVAL' : 'APPROVED',
             plusOnesAllowed: event.allowPlusOnes ? 5 : 0,
             plusOnesCount: finalStatus === 'ATTENDING' ? requestedPlusOnes : 0,
             dietaryNotes: event.collectDietary
@@ -271,17 +318,19 @@ export class PublicInvitationsService {
     });
 
     const pass =
-      finalStatus === 'ATTENDING'
+      finalStatus === 'ATTENDING' && !needsHostApproval
         ? await this.buildGuestPass(savedGuest.qrCodeToken)
         : null;
 
     return {
       waitlisted,
+      pendingApproval: needsHostApproval,
       guest: {
         id: savedGuest.id,
         fullName: savedGuest.fullName,
         email: savedGuest.email,
         rsvpStatus: savedGuest.rsvpStatus,
+        approvalStatus: savedGuest.approvalStatus,
         plusOnesCount: savedGuest.plusOnesCount,
         dietaryNotes: savedGuest.dietaryNotes,
         songRequest: savedGuest.songRequest,
@@ -290,6 +339,30 @@ export class PublicInvitationsService {
       },
       pass,
     };
+  }
+
+  async submitGuestPhoto(
+    slug: string,
+    body: { uploaderName: string; imageUrl: string; caption?: string },
+  ) {
+    const safeUrl = sanitizeExternalUrl(body.imageUrl);
+    if (!safeUrl) {
+      throw new BadRequestException('Only valid http/https image URLs are allowed');
+    }
+    const event = await this.prisma.event.findFirst({
+      where: { slug, status: 'PUBLISHED' },
+    });
+    if (!event) throw new NotFoundException('Invitation not found');
+
+    return this.prisma.guestPhoto.create({
+      data: {
+        eventId: event.id,
+        uploaderName: body.uploaderName.trim().slice(0, 80) || 'Guest',
+        imageUrl: safeUrl,
+        caption: body.caption?.trim().slice(0, 200) || null,
+        approved: false,
+      },
+    });
   }
 
   async getPassDetails(signedOrRawToken: string) {
@@ -374,4 +447,3 @@ export class PublicInvitationsService {
     ].join('\r\n');
   }
 }
-

@@ -21,11 +21,10 @@ export class GuestsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventsService: EventsService,
-  ) { }
+  ) {}
 
   private escapeCsvCell(raw: string | number | null | undefined): string {
     const str = String(raw ?? '');
-    // Defend against spreadsheet formula injection (=, +, -, @, tab, CR)
     const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
     return `"${neutralized.replace(/"/g, '""')}"`;
   }
@@ -33,31 +32,36 @@ export class GuestsService {
   async listGuests(
     eventId: string,
     user: AuthenticatedUser,
-    filters: { search?: string; status?: string; group?: string },
+    filters: { search?: string; status?: string; group?: string; functionTag?: string },
   ) {
     await this.eventsService.assertEventAccess(eventId, user.id);
 
-    const guests = await this.prisma.guest.findMany({
+    return this.prisma.guest.findMany({
       where: {
         eventId,
         ...(filters.status ? { rsvpStatus: filters.status as any } : {}),
         ...(filters.group
           ? { groupName: { equals: filters.group, mode: 'insensitive' } }
           : {}),
+        ...(filters.functionTag
+          ? { functionTag: { equals: filters.functionTag, mode: 'insensitive' } }
+          : {}),
         ...(filters.search
           ? {
-            OR: [
-              { fullName: { contains: filters.search, mode: 'insensitive' } },
-              { email: { contains: filters.search, mode: 'insensitive' } },
-              { groupName: { contains: filters.search, mode: 'insensitive' } },
-            ],
-          }
+              OR: [
+                { fullName: { contains: filters.search, mode: 'insensitive' } },
+                { email: { contains: filters.search, mode: 'insensitive' } },
+                { phone: { contains: filters.search, mode: 'insensitive' } },
+                { groupName: { contains: filters.search, mode: 'insensitive' } },
+              ],
+            }
           : {}),
+      },
+      include: {
+        table: { select: { id: true, name: true } },
       },
       orderBy: [{ createdAt: 'desc' }],
     });
-
-    return guests;
   }
 
   async createGuest(
@@ -87,7 +91,11 @@ export class GuestsService {
         email: emailNormalized,
         phone: dto.phone?.trim() || null,
         groupName: dto.groupName?.trim() || 'General',
+        side: dto.side?.trim() || null,
+        functionTag: dto.functionTag?.trim() || 'Main Event',
+        salutationType: dto.salutationType ?? 'SOLO',
         rsvpStatus: dto.rsvpStatus ?? 'PENDING',
+        approvalStatus: 'APPROVED',
         plusOnesAllowed: dto.plusOnesAllowed ?? 1,
         plusOnesCount: dto.plusOnesCount ?? 0,
         dietaryNotes: dto.dietaryNotes?.trim() || null,
@@ -132,6 +140,9 @@ export class GuestsService {
       email: string | null;
       phone: string | null;
       groupName: string;
+      side: string | null;
+      functionTag: string;
+      salutationType: 'SOLO' | 'COUPLE' | 'FAMILY';
       rsvpStatus: 'PENDING';
       plusOnesAllowed: number;
       inviteToken: string;
@@ -154,6 +165,9 @@ export class GuestsService {
         email: emailNormalized,
         phone: item.phone?.trim() || null,
         groupName: item.groupName?.trim() || 'General',
+        side: item.side?.trim() || null,
+        functionTag: item.functionTag?.trim() || 'Main Event',
+        salutationType: item.salutationType ?? 'SOLO',
         rsvpStatus: 'PENDING',
         plusOnesAllowed: item.plusOnesAllowed ?? 1,
         inviteToken: generateSecureToken(18),
@@ -207,8 +221,20 @@ export class GuestsService {
         ...(dto.groupName !== undefined
           ? { groupName: dto.groupName ? dto.groupName.trim() : null }
           : {}),
+        ...(dto.side !== undefined
+          ? { side: dto.side ? dto.side.trim() : null }
+          : {}),
+        ...(dto.functionTag !== undefined
+          ? { functionTag: dto.functionTag ? dto.functionTag.trim() : null }
+          : {}),
+        ...(dto.salutationType !== undefined
+          ? { salutationType: dto.salutationType }
+          : {}),
         ...(dto.rsvpStatus !== undefined
           ? { rsvpStatus: dto.rsvpStatus, respondedAt: new Date() }
+          : {}),
+        ...(dto.approvalStatus !== undefined
+          ? { approvalStatus: dto.approvalStatus }
           : {}),
         ...(dto.plusOnesAllowed !== undefined
           ? { plusOnesAllowed: dto.plusOnesAllowed }
@@ -219,8 +245,44 @@ export class GuestsService {
         ...(dto.dietaryNotes !== undefined
           ? { dietaryNotes: dto.dietaryNotes ? dto.dietaryNotes.trim() : null }
           : {}),
+        ...(dto.tableId !== undefined ? { tableId: dto.tableId } : {}),
+        ...(dto.seatNumber !== undefined ? { seatNumber: dto.seatNumber } : {}),
       },
     });
+  }
+
+  async markWhatsappSent(
+    eventId: string,
+    guestId: string,
+    user: AuthenticatedUser,
+  ) {
+    await this.eventsService.assertEventAccess(eventId, user.id);
+
+    const existing = await this.prisma.guest.findFirst({
+      where: { id: guestId, eventId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Guest not found for this event');
+    }
+
+    const updated = await this.prisma.guest.update({
+      where: { id: guestId },
+      data: {
+        whatsappSentAt: new Date(),
+        invitedAt: existing.invitedAt ?? new Date(),
+      },
+    });
+
+    await this.prisma.invitationDispatch.create({
+      data: {
+        eventId,
+        guestId,
+        channel: 'WHATSAPP',
+        status: 'SENT',
+      },
+    });
+
+    return updated;
   }
 
   async deleteGuest(eventId: string, guestId: string, user: AuthenticatedUser) {
@@ -307,12 +369,12 @@ export class GuestsService {
     const updated = alreadyCheckedIn
       ? guest
       : await this.prisma.guest.update({
-        where: { id: guest.id },
-        data: {
-          checkedInAt: new Date(),
-          checkedInBy: user.email,
-        },
-      });
+          where: { id: guest.id },
+          data: {
+            checkedInAt: new Date(),
+            checkedInBy: user.email,
+          },
+        });
 
     if (!alreadyCheckedIn) {
       await this.prisma.eventActivity.create({
@@ -337,19 +399,25 @@ export class GuestsService {
 
     const guests = await this.prisma.guest.findMany({
       where: { eventId },
+      include: { table: { select: { name: true } } },
       orderBy: [{ fullName: 'asc' }],
     });
 
     const header = [
       'Full Name',
       'Email',
-      'Phone',
+      'Phone / WhatsApp',
+      'Salutation',
+      'Side',
+      'Function',
       'Group',
       'RSVP Status',
+      'Approval',
       'Plus Ones',
+      'Table',
+      'Seat',
       'Dietary Notes',
       'Checked In',
-      'Checked In At',
     ].join(',');
 
     const rows = guests.map((g) =>
@@ -357,16 +425,20 @@ export class GuestsService {
         this.escapeCsvCell(g.fullName),
         this.escapeCsvCell(g.email),
         this.escapeCsvCell(g.phone),
+        this.escapeCsvCell(g.salutationType),
+        this.escapeCsvCell(g.side),
+        this.escapeCsvCell(g.functionTag),
         this.escapeCsvCell(g.groupName),
         this.escapeCsvCell(g.rsvpStatus),
+        this.escapeCsvCell(g.approvalStatus),
         this.escapeCsvCell(g.plusOnesCount),
+        this.escapeCsvCell(g.table?.name ?? ''),
+        this.escapeCsvCell(g.seatNumber ?? ''),
         this.escapeCsvCell(g.dietaryNotes),
         this.escapeCsvCell(g.checkedInAt ? 'Yes' : 'No'),
-        this.escapeCsvCell(g.checkedInAt?.toISOString() ?? ''),
       ].join(','),
     );
 
     return [header, ...rows].join('\n');
   }
 }
-
