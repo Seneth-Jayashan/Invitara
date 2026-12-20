@@ -20,7 +20,7 @@ import { SeatingService } from './seating.service.js';
 @Controller('api/events/:eventId/seating')
 @UseGuards(SupabaseAuthGuard)
 export class SeatingController {
-  constructor(private readonly seatingService: SeatingService) {}
+  constructor(private readonly seatingService: SeatingService) { }
 
   @Get()
   getFloorplan(

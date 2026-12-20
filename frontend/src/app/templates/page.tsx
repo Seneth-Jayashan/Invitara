@@ -89,11 +89,10 @@ export default function TemplatesGalleryPage() {
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
-                  active
+                className={`rounded-full px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${active
                     ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                     : 'bg-card border-border text-muted-foreground hover:text-foreground'
-                }`}
+                  }`}
               >
                 {cat.label}
               </button>

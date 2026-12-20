@@ -16,7 +16,7 @@ export class PlanningService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventsService: EventsService,
-  ) {}
+  ) { }
 
   async getPlanningBundle(eventId: string, user: AuthenticatedUser) {
     await this.eventsService.assertEventAccess(eventId, user.id);

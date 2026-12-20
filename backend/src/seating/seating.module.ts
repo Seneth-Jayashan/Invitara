@@ -8,5 +8,5 @@ import { SeatingService } from './seating.service.js';
   controllers: [SeatingController],
   providers: [SeatingService],
 })
-export class SeatingModule {}
+export class SeatingModule { }
 

@@ -13,7 +13,7 @@ export class SeatingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventsService: EventsService,
-  ) {}
+  ) { }
 
   async getFloorplan(eventId: string, user: AuthenticatedUser) {
     const event = await this.eventsService.assertEventAccess(eventId, user.id);

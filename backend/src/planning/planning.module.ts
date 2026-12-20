@@ -8,5 +8,5 @@ import { PlanningService } from './planning.service.js';
   controllers: [PlanningController],
   providers: [PlanningService],
 })
-export class PlanningModule {}
+export class PlanningModule { }
 
