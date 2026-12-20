@@ -197,7 +197,11 @@ export default function InvitationsPage() {
                 className="rounded-2xl border border-border bg-card shadow-xs hover:shadow-md transition-shadow flex flex-col overflow-hidden"
               >
                 <div
-                  className={`px-5 py-4 border-b border-border bg-gradient-to-r ${theme.heroGradient} ${theme.isDark ? 'text-white' : 'text-slate-900'}`}
+                  className="px-5 py-4 border-b border-border"
+                  style={{
+                    background: theme.template.heroGrad,
+                    color: theme.template.textColor,
+                  }}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-black/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">

@@ -4,8 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  Armchair,
+  ClipboardCheck,
   CreditCard,
   LayoutDashboard,
+  LayoutGrid,
   LogOut,
   Mail,
   Menu,
@@ -16,13 +19,17 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { setDemoCookie } from '@/lib/invitara/api';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 
 const navigation = [
   { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Templates', href: '/templates', icon: LayoutGrid },
   { name: 'Invitations', href: '/dashboard/invitations', icon: Mail },
-  { name: 'Guests & Check-In', href: '/dashboard/guests', icon: Users },
+  { name: 'Guests & WhatsApp', href: '/dashboard/guests', icon: Users },
+  { name: 'Table Seating', href: '/dashboard/seating', icon: Armchair },
+  { name: 'Planning Tools', href: '/dashboard/planning', icon: ClipboardCheck },
   { name: 'Billing', href: '/dashboard/billing', icon: CreditCard },
   { name: 'Settings', href: '/dashboard/settings', icon: Settings },
 ];
@@ -69,7 +76,7 @@ export default function DashboardLayout({
   };
 
   const handleSignOut = async () => {
-    document.cookie = 'invitara_demo=; path=/; max-age=0';
+    setDemoCookie(false);
     await supabase.auth.signOut().catch(() => undefined);
     router.push('/login');
   };
@@ -84,7 +91,6 @@ export default function DashboardLayout({
         />
       )}
 
-      {/* Sidebar */}
       <aside
         aria-label="Workspace navigation"
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-sidebar text-sidebar-foreground border-r border-sidebar-border transform transition-transform duration-200 ease-out lg:translate-x-0 lg:static flex flex-col ${
@@ -92,7 +98,7 @@ export default function DashboardLayout({
         }`}
       >
         <div className="flex h-16 shrink-0 items-center justify-between px-5 border-b border-sidebar-border">
-          <Link href="/dashboard" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <span className="h-8 w-8 rounded-xl bg-primary text-primary-foreground inline-flex items-center justify-center font-display text-lg font-bold shadow-xs">
               I
             </span>
@@ -115,7 +121,7 @@ export default function DashboardLayout({
             className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-3.5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 shadow-xs transition-colors"
           >
             <PlusCircle className="h-4 w-4" aria-hidden="true" />
-            New Invitation
+            Create Invitation
           </Link>
         </div>
 
@@ -139,7 +145,9 @@ export default function DashboardLayout({
               >
                 <item.icon
                   className={`mr-3 h-4 w-4 shrink-0 ${
-                    isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'
+                    isActive
+                      ? 'text-primary'
+                      : 'text-muted-foreground group-hover:text-foreground'
                   }`}
                   aria-hidden="true"
                 />
@@ -150,9 +158,9 @@ export default function DashboardLayout({
         </nav>
 
         <div className="p-4 border-t border-sidebar-border space-y-3">
-          <div className="px-2 py-1.5 rounded-lg bg-muted/60">
+          <div className="px-2.5 py-1.5 rounded-lg bg-muted/60">
             <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-              Signed in
+              Workspace
             </p>
             <p className="text-xs font-medium truncate">{userLabel}</p>
           </div>
@@ -191,7 +199,6 @@ export default function DashboardLayout({
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/90 backdrop-blur-md px-4 sm:px-6 lg:hidden">
           <button

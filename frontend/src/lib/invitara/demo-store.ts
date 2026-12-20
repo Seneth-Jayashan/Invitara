@@ -1,19 +1,31 @@
 import QRCode from 'qrcode';
 import type {
   ActivityEntry,
+  BudgetItem,
+  CoPlanner,
   DashboardOverview,
   EventStats,
+  GuestPhoto,
   InvitaraEvent,
   InvitaraGuest,
+  PlanningTask,
   PublicInvitationResponse,
   RsvpStatus,
+  SeatingTable,
+  VendorItem,
 } from './types';
 
-const STORAGE_KEY = 'invitara_workspace_v1';
+const STORAGE_KEY = 'invitara_workspace_v2';
 
 interface DemoDatabase {
   events: InvitaraEvent[];
   guests: InvitaraGuest[];
+  tables: SeatingTable[];
+  tasks: PlanningTask[];
+  budget: BudgetItem[];
+  vendors: VendorItem[];
+  coPlanners: CoPlanner[];
+  photos: GuestPhoto[];
   activities: ActivityEntry[];
   organization: {
     name: string;
@@ -30,306 +42,371 @@ function randomToken(prefix: string): string {
 }
 
 function createSeedDatabase(): DemoDatabase {
+  const defaultSections = [
+    { id: 'story', label: 'Our Story & Message', enabled: true },
+    { id: 'events', label: 'Events & Functions', enabled: true },
+    { id: 'venue', label: 'Venue & Google Maps', enabled: true },
+    { id: 'gallery', label: 'Photo Gallery', enabled: true },
+    { id: 'seating', label: 'Find Your Table', enabled: true },
+    { id: 'faq', label: 'Guest Details & FAQs', enabled: true },
+    { id: 'rsvp', label: 'Live RSVP & Pass', enabled: true },
+  ];
+
   const events: InvitaraEvent[] = [
     {
-      id: 'evt-aria-liam',
-      title: 'Aria & Liam — Autumn Conservatory Wedding',
-      slug: 'aria-liam-wedding',
-      subtitle: 'An evening of candlelight, botanicals & strings',
+      id: 'evt-sanduni-ravindu',
+      title: 'Sanduni & Ravindu — Wedding & Homecoming',
+      slug: 'sanduni-ravindu-wedding',
+      subtitle: 'With joyful hearts, we invite you to celebrate our union',
       description:
-        'Join us beneath the glass dome of the Conservatory Gardens as we exchange vows and celebrate with dinner, live quartet music, and dancing under the stars.',
-      hostNames: 'Aria Montgomery & Liam Vance',
+        'Please join our families for the traditional Poruwa ceremony, cocktails beneath the chandeliers, and a celebratory banquet.',
+      storyTitle: 'How Forever Began',
+      storyBody:
+        'From a rainy coffee shop introduction in Colombo to sunset walks along the southern coast, five unforgettable years have brought us to this moment.',
+      hostNames: 'Sanduni Perera & Ravindu Jayasinghe',
       eventType: 'WEDDING',
       status: 'PUBLISHED',
-      startsAt: '2027-05-22T16:30:00.000Z',
+      startsAt: '2027-05-22T17:30:00.000Z',
       endsAt: '2027-05-22T23:30:00.000Z',
-      timezone: 'America/New_York',
-      venueName: 'The Conservatory Glasshouse',
-      venueAddress: '480 Botanical Parkway, Brooklyn, NY',
-      venueMapUrl: 'https://maps.google.com/?q=Brooklyn+Botanic+Garden',
+      timezone: 'Asia/Colombo',
+      venueName: 'Hilton Colombo — Grand Ballroom',
+      venueAddress: '2 Sir Chittampalam A Gardiner Mawatha, Colombo',
+      venueMapUrl: 'https://maps.google.com/?q=Hilton+Colombo',
       isVirtual: false,
-      themeId: 'champagne-editorial',
+      themeId: 'ariya-pearl',
+      openingStyle: 'pearl-seal',
+      musicTrackId: 'harp-prelude',
       designConfig: {
-        accentColor: '#9a6b2f',
+        accentColor: '#a6752d',
         envelopeReveal: true,
         fontStyle: 'editorial',
         showCountdown: true,
       },
-      dressCode: 'Black Tie Optional — Earth & Champagne Tones',
+      sectionsConfig: defaultSections,
+      dressCode: 'Traditional Kandyan / Black Tie Optional',
       scheduleItems: [
         {
-          time: '4:30 PM',
-          title: 'Garden Arrival & Champagne Welcome',
-          location: 'West Terrace',
+          time: '5:30 PM',
+          title: 'Poruwa Ceremony',
+          description: 'Traditional auspicious ceremony & blessings',
+          location: 'Main Mandapam',
+          icon: 'Poruwa',
+          functionTag: 'Wedding',
         },
         {
-          time: '5:15 PM',
-          title: 'Ceremony Beneath the Glass Dome',
-          location: 'Main Conservatory',
+          time: '7:00 PM',
+          title: 'Garden Cocktails & String Quartet',
+          location: 'Terrace Lawn',
+          icon: 'Champagne',
+          functionTag: 'Wedding',
         },
         {
-          time: '6:30 PM',
-          title: 'Candlelit Tasting Dinner & Toasts',
-          location: 'Atrium Hall',
-        },
-        {
-          time: '8:30 PM',
-          title: 'First Dance & Late Night Vinyl Lounge',
-          location: 'Pavilion',
+          time: '8:15 PM',
+          title: 'Reception & Dinner Banquet',
+          location: 'Grand Ballroom',
+          icon: 'Rings',
+          functionTag: 'Homecoming',
         },
       ],
       faqItems: [
         {
-          question: 'Is valet parking available at the Conservatory?',
+          question: 'Can I search for my table number on arrival?',
           answer:
-            'Complimentary valet parking is provided at the West Gate entrance from 4:00 PM until midnight.',
+            'Yes! Once our seating chart is published, simply enter your name in the Find Your Table section below.',
         },
         {
-          question: 'Can I bring a guest or update dietary preferences later?',
-          answer:
-            'Yes — use your personal RSVP link anytime before May 1st to adjust your party size or dietary notes.',
+          question: 'Is valet parking complimentary?',
+          answer: 'Yes, complimentary valet is available at the main ballroom portico.',
         },
       ],
       registryLinks: [
-        { label: 'Honeymoon Fund', url: 'https://invitara.app/registry/aria-liam' },
+        { label: 'Honeymoon Registry', url: 'https://invitara.app/registry/sanduni-ravindu' },
       ],
-      rsvpDeadline: '2027-05-01T23:59:00.000Z',
-      maxCapacity: 140,
+      galleryPhotos: [],
+      whatsappTemplate:
+        'Ayubowan {salutation}! You are warmly invited to {title} on {date}. Tap to open your personal invitation & RSVP: {link}',
+      rsvpDeadline: '2027-05-05T23:59:00.000Z',
+      maxCapacity: 160,
       allowPlusOnes: true,
       requireApproval: false,
       collectDietary: true,
+      seatingPublished: true,
       isPasswordProtected: false,
-      viewCount: 342,
+      viewCount: 412,
     },
     {
-      id: 'evt-lumiere-gala',
-      title: 'Lumiere Patron Gala 2027',
-      slug: 'lumiere-gala-2026',
-      subtitle: 'Annual Contemporary Art & Design Benefit',
+      id: 'evt-amaya-birthday',
+      title: 'Amaya’s 5th Birthday Carnival',
+      slug: 'amaya-turns-five',
+      subtitle: 'Balloons, magic tricks, games & rainbow cake!',
       description:
-        'An intimate black-tie philanthropic evening honoring emerging visual artists, featuring a private gallery preview, chef-curated tasting menu, and live auction.',
-      hostNames: 'Lumiere Foundation',
-      eventType: 'GALA',
+        'Bring your biggest smiles for an afternoon of backyard carnival booths, bubble art, and birthday treats.',
+      storyTitle: 'Five Magical Years',
+      storyBody: 'Amaya cannot wait to celebrate her fifth birthday with all her favorite friends!',
+      hostNames: 'Mr. & Mrs. Silva',
+      eventType: 'BIRTHDAY',
       status: 'PUBLISHED',
-      startsAt: '2027-06-18T19:00:00.000Z',
-      endsAt: '2027-06-18T23:45:00.000Z',
-      timezone: 'America/Los_Angeles',
-      venueName: 'Obsidian Pavilion & Sculpture Court',
-      venueAddress: '920 Museum Row, Los Angeles, CA',
-      venueMapUrl: 'https://maps.google.com/?q=Los+Angeles+County+Museum+of+Art',
+      startsAt: '2027-06-14T15:30:00.000Z',
+      timezone: 'Asia/Colombo',
+      venueName: 'Play Park Pavilion',
+      venueAddress: '45 Gregory’s Road, Colombo 07',
+      venueMapUrl: 'https://maps.google.com/?q=Colombo+07',
       isVirtual: false,
-      themeId: 'midnight-noir',
+      themeId: 'confetti-pop',
+      openingStyle: 'poster',
+      musicTrackId: 'confetti-chimes',
       designConfig: {
-        accentColor: '#d4af37',
+        accentColor: '#d92662',
         envelopeReveal: true,
-        fontStyle: 'editorial',
+        fontStyle: 'modern',
         showCountdown: true,
       },
-      dressCode: 'Black Tie — Monochrome & Gold Accents',
+      sectionsConfig: defaultSections,
+      dressCode: 'Bright Colors & Playful Sneakers',
       scheduleItems: [
-        {
-          time: '7:00 PM',
-          title: 'Private Gallery Viewing & Aperitif',
-          location: 'North Wing',
-        },
-        {
-          time: '8:00 PM',
-          title: 'Keynote & Patron Dinner',
-          location: 'Obsidian Hall',
-        },
-        {
-          time: '9:30 PM',
-          title: 'Live Benefit Auction & Jazz Quartet',
-          location: 'Sculpture Court',
-        },
+        { time: '3:30 PM', title: 'Carnival Games & Magic Show', location: 'Garden', icon: 'Sparkles', functionTag: 'Party' },
+        { time: '5:00 PM', title: 'Birthday Cake & Pinata', location: 'Pavilion', icon: 'Cake', functionTag: 'Party' },
       ],
-      faqItems: [
-        {
-          question: 'How do I present my entry pass at the door?',
-          answer:
-            'Your confirmed RSVP immediately unlocks a cryptographically signed QR pass on your screen for 1-second express check-in.',
-        },
+      faqItems: [],
+      whatsappTemplate:
+        'Hi {salutation}! You are invited to {title} on {date}. RSVP here: {link}',
+      maxCapacity: 80,
+      allowPlusOnes: true,
+      requireApproval: false,
+      collectDietary: true,
+      seatingPublished: false,
+      isPasswordProtected: false,
+      viewCount: 194,
+    },
+    {
+      id: 'evt-team-pass',
+      title: 'Year-End Team Meetup & Awards',
+      slug: 'year-end-team-meetup',
+      subtitle: 'One evening, the whole team, zero deadlines',
+      description:
+        'Flash your personalized lanyard pass at the rooftop entrance for craft cocktails, awards, and a live DJ set.',
+      hostNames: 'Invitara Labs',
+      eventType: 'PARTIES',
+      status: 'PUBLISHED',
+      startsAt: '2027-12-18T18:30:00.000Z',
+      timezone: 'UTC',
+      venueName: 'Skyline Loft & Rooftop',
+      venueAddress: '330 Park Ave South, Floor 18',
+      isVirtual: false,
+      themeId: 'team-pass',
+      openingStyle: 'lanyard',
+      musicTrackId: 'executive-pulse',
+      designConfig: {
+        accentColor: '#c81e51',
+        envelopeReveal: true,
+        fontStyle: 'modern',
+        showCountdown: true,
+      },
+      sectionsConfig: defaultSections,
+      dressCode: 'Smart Casual',
+      scheduleItems: [
+        { time: '6:30 PM', title: 'Lanyard Check-In & Aperitif', location: 'Sky Deck', icon: 'Champagne', functionTag: 'Party' },
+        { time: '8:00 PM', title: 'Annual Awards & DJ Set', location: 'Main Loft', icon: 'Music', functionTag: 'Party' },
       ],
-      rsvpDeadline: '2027-06-10T23:59:00.000Z',
+      faqItems: [],
+      whatsappTemplate:
+        'Hey {salutation}, grab your VIP lanyard pass for {title} on {date}: {link}',
       maxCapacity: 200,
       allowPlusOnes: true,
       requireApproval: false,
       collectDietary: true,
+      seatingPublished: false,
       isPasswordProtected: false,
-      viewCount: 518,
+      viewCount: 289,
     },
-    {
-      id: 'evt-nexus-summit',
-      title: 'Nexus Product & AI Summit',
-      slug: 'nexus-summit-2026',
-      subtitle: 'Builders, Design Leaders & Systems Architects',
-      description:
-        'A single-track executive summit exploring craft, resilient systems, and next-generation digital experiences. Hybrid livestream link unlocked upon RSVP.',
-      hostNames: 'Nexus Labs',
-      eventType: 'CONFERENCE',
-      status: 'PUBLISHED',
-      startsAt: '2027-07-09T09:00:00.000Z',
-      endsAt: '2027-07-09T17:30:00.000Z',
-      timezone: 'Europe/London',
-      venueName: 'The Barbican Conservatory Hall',
-      venueAddress: 'Silk Street, London EC2Y 8DS',
-      venueMapUrl: 'https://maps.google.com/?q=Barbican+Centre+London',
-      isVirtual: true,
-      virtualMeetingUrl: 'https://stream.invitara.app/nexus-summit',
-      themeId: 'cobalt-executive',
-      designConfig: {
-        accentColor: '#3b82f6',
-        envelopeReveal: false,
-        fontStyle: 'modern',
-        showCountdown: true,
-      },
-      dressCode: 'Smart Casual / Studio Attire',
-      scheduleItems: [
-        { time: '9:00 AM', title: 'Espresso & Badge Pickup', location: 'Foyer' },
-        { time: '10:00 AM', title: 'Opening Keynote: Craft at Scale', location: 'Main Stage' },
-        { time: '1:00 PM', title: 'Chef Table Networking Lunch', location: 'Terrace' },
-        { time: '4:30 PM', title: 'Fireside & Rooftop Reception', location: 'Sky Deck' },
-      ],
-      faqItems: [
-        {
-          question: 'Is a virtual pass included?',
-          answer:
-            'Yes, both in-person and remote guests receive livestream access and session recordings.',
-        },
-      ],
-      rsvpDeadline: '2027-07-05T23:59:00.000Z',
-      maxCapacity: 350,
-      allowPlusOnes: false,
-      requireApproval: false,
-      collectDietary: true,
-      isPasswordProtected: false,
-      viewCount: 814,
-    },
+  ];
+
+  const tables: SeatingTable[] = [
+    { id: 'tbl-head', eventId: 'evt-sanduni-ravindu', name: 'Head Table', shape: 'HEAD', capacity: 8, posX: 250, posY: 48 },
+    { id: 'tbl-1', eventId: 'evt-sanduni-ravindu', name: 'Table 1 · Lotus', shape: 'ROUND', capacity: 8, posX: 60, posY: 160 },
+    { id: 'tbl-2', eventId: 'evt-sanduni-ravindu', name: 'Table 2 · Jasmine', shape: 'ROUND', capacity: 8, posX: 470, posY: 160 },
+    { id: 'tbl-3', eventId: 'evt-sanduni-ravindu', name: 'Table 3 · Orchid', shape: 'ROUND', capacity: 8, posX: 60, posY: 360 },
+    { id: 'tbl-4', eventId: 'evt-sanduni-ravindu', name: 'Table 4 · Sapphire', shape: 'SQUARE', capacity: 8, posX: 265, posY: 350 },
+    { id: 'tbl-5', eventId: 'evt-sanduni-ravindu', name: 'Table 5 · Pearl', shape: 'ROUND', capacity: 8, posX: 470, posY: 360 },
   ];
 
   const guests: InvitaraGuest[] = [
     {
       id: 'gst-1',
-      eventId: 'evt-aria-liam',
-      fullName: 'Elena Rostova',
-      email: 'elena.rostova@example.com',
+      eventId: 'evt-sanduni-ravindu',
+      fullName: 'Kasun Perera',
+      email: 'kasun.perera@example.com',
+      phone: '+94772145531',
       groupName: 'VIP',
+      side: "Bride's Side",
+      functionTag: 'Wedding',
+      salutationType: 'COUPLE',
       rsvpStatus: 'ATTENDING',
+      approvalStatus: 'APPROVED',
       plusOnesAllowed: 1,
       plusOnesCount: 1,
       dietaryNotes: 'Vegetarian',
-      songRequest: 'La Vie En Rose',
-      personalMessage: 'Cannot wait to celebrate you both!',
-      inviteToken: 'tok_elena_vip',
-      qrCodeToken: 'qr_elena_vip_2027',
-      respondedAt: '2026-12-01T14:20:00.000Z',
-      checkedInAt: null,
+      personalMessage: 'So thrilled for you both!',
+      inviteToken: 'tok_kasun_vip',
+      qrCodeToken: 'qr_kasun_vip_2027',
+      tableId: 'tbl-head',
+      seatNumber: 1,
+      whatsappSentAt: '2026-12-10T10:00:00.000Z',
+      openedAt: '2026-12-10T10:15:00.000Z',
+      respondedAt: '2026-12-10T11:00:00.000Z',
     },
     {
       id: 'gst-2',
-      eventId: 'evt-aria-liam',
-      fullName: 'Marcus Sterling',
-      email: 'marcus.sterling@example.com',
+      eventId: 'evt-sanduni-ravindu',
+      fullName: 'Chamari Dissanayake',
+      email: 'chamari@example.com',
+      phone: '+947779034412',
       groupName: 'Family',
+      side: "Groom's Side",
+      functionTag: 'Wedding',
+      salutationType: 'FAMILY',
       rsvpStatus: 'ATTENDING',
+      approvalStatus: 'APPROVED',
       plusOnesAllowed: 2,
-      plusOnesCount: 1,
-      dietaryNotes: 'Gluten-free',
-      inviteToken: 'tok_marcus_fam',
-      qrCodeToken: 'qr_marcus_fam_2027',
-      respondedAt: '2026-12-02T09:15:00.000Z',
-      checkedInAt: null,
+      plusOnesCount: 2,
+      inviteToken: 'tok_chamari_fam',
+      qrCodeToken: 'qr_chamari_fam_2027',
+      tableId: 'tbl-1',
+      seatNumber: 1,
+      whatsappSentAt: '2026-12-10T10:05:00.000Z',
+      openedAt: '2026-12-10T12:00:00.000Z',
+      respondedAt: '2026-12-11T09:00:00.000Z',
     },
     {
       id: 'gst-3',
-      eventId: 'evt-aria-liam',
-      fullName: 'Priya Nair',
-      email: 'priya.nair@example.com',
+      eventId: 'evt-sanduni-ravindu',
+      fullName: 'Nadeesha Silva',
+      email: 'nadeesha@example.com',
+      phone: '+94764482207',
       groupName: 'Friends',
+      side: "Bride's Side",
+      functionTag: 'Homecoming',
+      salutationType: 'SOLO',
       rsvpStatus: 'PENDING',
-      plusOnesAllowed: 1,
+      approvalStatus: 'APPROVED',
+      plusOnesAllowed: 0,
       plusOnesCount: 0,
-      inviteToken: 'tok_priya_frd',
-      qrCodeToken: 'qr_priya_frd_2027',
+      inviteToken: 'tok_nadeesha_sol',
+      qrCodeToken: 'qr_nadeesha_sol_2027',
+      tableId: 'tbl-2',
+      seatNumber: 1,
     },
     {
       id: 'gst-4',
-      eventId: 'evt-lumiere-gala',
-      fullName: 'Julian Mercer',
-      email: 'julian@mercerfund.org',
-      groupName: 'Patron Circle',
+      eventId: 'evt-sanduni-ravindu',
+      fullName: 'Harshi Gunawardena',
+      email: 'harshi@example.com',
+      phone: '+94715549012',
+      groupName: 'Colleagues',
+      side: "Groom's Side",
+      functionTag: 'Wedding',
+      salutationType: 'COUPLE',
       rsvpStatus: 'ATTENDING',
+      approvalStatus: 'APPROVED',
       plusOnesAllowed: 1,
       plusOnesCount: 1,
-      dietaryNotes: 'Pescatarian',
-      inviteToken: 'tok_julian_pat',
-      qrCodeToken: 'qr_julian_pat_2027',
-      respondedAt: '2026-12-03T18:10:00.000Z',
-      checkedInAt: '2026-12-05T19:02:00.000Z',
+      inviteToken: 'tok_harshi_col',
+      qrCodeToken: 'qr_harshi_col_2027',
+      tableId: null,
+      seatNumber: null,
     },
     {
       id: 'gst-5',
-      eventId: 'evt-lumiere-gala',
-      fullName: 'Sora Takahashi',
-      email: 'sora@atelier-t.jp',
-      groupName: 'Artists',
-      rsvpStatus: 'MAYBE',
+      eventId: 'evt-sanduni-ravindu',
+      fullName: 'Rohan Wijesekera',
+      email: 'rohan@example.com',
+      phone: '+94773311889',
+      groupName: 'Public RSVP',
+      side: 'Guests',
+      functionTag: 'Wedding',
+      salutationType: 'SOLO',
+      rsvpStatus: 'ATTENDING',
+      approvalStatus: 'PENDING_APPROVAL',
       plusOnesAllowed: 1,
       plusOnesCount: 0,
-      inviteToken: 'tok_sora_art',
-      qrCodeToken: 'qr_sora_art_2027',
-      respondedAt: '2026-12-04T11:30:00.000Z',
+      personalMessage: 'Hope there is still space for the dinner!',
+      inviteToken: 'tok_rohan_pub',
+      qrCodeToken: 'qr_rohan_pub_2027',
     },
+  ];
+
+  const tasks: PlanningTask[] = [
+    { id: 'tsk-1', eventId: 'evt-sanduni-ravindu', title: 'Confirm Poruwa floral stage layout', category: 'Ceremony', dueDate: '2027-04-15', completed: true, assignee: 'Sanduni' },
+    { id: 'tsk-2', eventId: 'evt-sanduni-ravindu', title: 'Finalize seating chart & print place cards', category: 'Guests', dueDate: '2027-05-10', completed: false, assignee: 'Ravindu' },
+    { id: 'tsk-3', eventId: 'evt-sanduni-ravindu', title: 'Print entrance QR welcome poster', category: 'Signage', dueDate: '2027-05-18', completed: false, assignee: 'Planner' },
+  ];
+
+  const budget: BudgetItem[] = [
+    { id: 'bdg-1', eventId: 'evt-sanduni-ravindu', title: 'Grand Ballroom & Banquet', category: 'Venue & Catering', estimatedAmount: 18500, actualAmount: 18200, depositPaid: 9000, notes: '160 guests package' },
+    { id: 'bdg-2', eventId: 'evt-sanduni-ravindu', title: 'Floral Mandapam & Table Centerpieces', category: 'Decor', estimatedAmount: 4200, actualAmount: 4350, depositPaid: 2000 },
+    { id: 'bdg-3', eventId: 'evt-sanduni-ravindu', title: 'Photography & Cinema Film', category: 'Media', estimatedAmount: 3500, actualAmount: 3500, depositPaid: 1750 },
+  ];
+
+  const vendors: VendorItem[] = [
+    { id: 'vnd-1', eventId: 'evt-sanduni-ravindu', name: 'Atelier Blooms Colombo', category: 'Florals & Decor', phone: '+94 11 234 5678', email: 'hello@atelierblooms.lk', status: 'Confirmed' },
+    { id: 'vnd-2', eventId: 'evt-sanduni-ravindu', name: 'Lanka String Quartet', category: 'Live Music', phone: '+94 77 998 1122', email: 'bookings@lankastrings.lk', status: 'Deposit Paid' },
+  ];
+
+  const coPlanners: CoPlanner[] = [
     {
-      id: 'gst-6',
-      eventId: 'evt-nexus-summit',
-      fullName: 'Devon Brooks',
-      email: 'devon@scalecloud.io',
-      groupName: 'Speakers',
-      rsvpStatus: 'ATTENDING',
-      plusOnesAllowed: 0,
-      plusOnesCount: 0,
-      dietaryNotes: 'Nut allergy',
-      inviteToken: 'tok_devon_spk',
-      qrCodeToken: 'qr_devon_spk_2027',
-      respondedAt: '2026-12-05T10:05:00.000Z',
+      id: 'cpl-1',
+      eventId: 'evt-sanduni-ravindu',
+      name: 'Nimali Perera',
+      email: 'nimali.family@example.com',
+      roleLabel: 'Sister · Co-Planner',
+      permissions: { invitation: 'view', guests: 'edit', seating: 'edit', planning: 'edit' },
+    },
+  ];
+
+  const photos: GuestPhoto[] = [
+    {
+      id: 'pht-1',
+      eventId: 'evt-sanduni-ravindu',
+      uploaderName: 'Kasun Perera',
+      imageUrl: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=80',
+      caption: 'Engagement dinner throwback!',
+      approved: true,
+      createdAt: '2026-12-12T12:00:00.000Z',
     },
   ];
 
   const activities: ActivityEntry[] = [
     {
       id: 'act-1',
-      eventId: 'evt-lumiere-gala',
+      eventId: 'evt-sanduni-ravindu',
       type: 'RSVP_SUBMITTED',
-      summary: 'Julian Mercer confirmed attendance (+1 guest)',
-      createdAt: '2026-12-05T19:02:00.000Z',
-      event: { id: 'evt-lumiere-gala', title: 'Lumiere Patron Gala 2027', slug: 'lumiere-gala-2026' },
+      summary: 'Kasun Perera & Partner accepted Wedding invitation',
+      createdAt: '2026-12-10T11:00:00.000Z',
+      event: { id: 'evt-sanduni-ravindu', title: 'Sanduni & Ravindu — Wedding & Homecoming', slug: 'sanduni-ravindu-wedding' },
     },
     {
       id: 'act-2',
-      eventId: 'evt-nexus-summit',
-      type: 'RSVP_SUBMITTED',
-      summary: 'Devon Brooks confirmed attendance for Nexus Product & AI Summit',
-      createdAt: '2026-12-05T10:05:00.000Z',
-      event: { id: 'evt-nexus-summit', title: 'Nexus Product & AI Summit', slug: 'nexus-summit-2026' },
-    },
-    {
-      id: 'act-3',
-      eventId: 'evt-aria-liam',
-      type: 'EVENT_PUBLISHED',
-      summary: 'Published Aria & Liam — Autumn Conservatory Wedding',
-      createdAt: '2026-12-02T08:00:00.000Z',
-      event: { id: 'evt-aria-liam', title: 'Aria & Liam — Autumn Conservatory Wedding', slug: 'aria-liam-wedding' },
+      eventId: 'evt-sanduni-ravindu',
+      type: 'SEATING_UPDATED',
+      summary: 'Published interactive seating plan (6 tables · 48 seats)',
+      createdAt: '2026-12-11T15:30:00.000Z',
+      event: { id: 'evt-sanduni-ravindu', title: 'Sanduni & Ravindu — Wedding & Homecoming', slug: 'sanduni-ravindu-wedding' },
     },
   ];
 
   return {
     events,
     guests,
+    tables,
+    tasks,
+    budget,
+    vendors,
+    coPlanners,
+    photos,
     activities,
     organization: {
-      name: 'Invitara Atelier',
-      brandColor: '#3b82f6',
+      name: 'Invitara Studio',
+      brandColor: '#c81e51',
       planTier: 'PRO',
     },
   };
@@ -357,7 +434,7 @@ function saveDb(db: DemoDatabase): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
   } catch {
-    // Ignore storage quota errors gracefully
+    // Ignore storage quota issues
   }
 }
 
@@ -494,6 +571,8 @@ export const demoStore = {
       slug: `${baseSlug || 'event'}-${suffix}`,
       subtitle: input.subtitle ?? null,
       description: input.description ?? null,
+      storyTitle: input.storyTitle ?? null,
+      storyBody: input.storyBody ?? null,
       hostNames: input.hostNames ?? null,
       eventType: input.eventType ?? 'WEDDING',
       status: input.status ?? 'DRAFT',
@@ -506,22 +585,38 @@ export const demoStore = {
       isVirtual: input.isVirtual ?? false,
       virtualMeetingUrl: input.virtualMeetingUrl ?? null,
       coverImageUrl: input.coverImageUrl ?? null,
-      themeId: input.themeId ?? 'champagne-editorial',
+      themeId: input.themeId ?? 'ariya-pearl',
+      openingStyle: input.openingStyle ?? 'pearl-seal',
+      musicTrackId: input.musicTrackId ?? 'harp-prelude',
       designConfig: input.designConfig ?? {
-        accentColor: '#9a6b2f',
+        accentColor: '#c81e51',
         envelopeReveal: true,
         fontStyle: 'editorial',
         showCountdown: true,
       },
+      sectionsConfig: input.sectionsConfig ?? [
+        { id: 'story', label: 'Our Story & Message', enabled: true },
+        { id: 'events', label: 'Events & Functions', enabled: true },
+        { id: 'venue', label: 'Venue & Google Maps', enabled: true },
+        { id: 'gallery', label: 'Photo Gallery', enabled: true },
+        { id: 'seating', label: 'Find Your Table', enabled: true },
+        { id: 'faq', label: 'Guest Details & FAQs', enabled: true },
+        { id: 'rsvp', label: 'Live RSVP & Pass', enabled: true },
+      ],
       scheduleItems: input.scheduleItems ?? [],
       faqItems: input.faqItems ?? [],
       dressCode: input.dressCode ?? null,
       registryLinks: input.registryLinks ?? [],
+      galleryPhotos: input.galleryPhotos ?? [],
+      whatsappTemplate:
+        input.whatsappTemplate ??
+        'Dear {salutation}, you are warmly invited to {title} on {date}. Open your card & RSVP: {link}',
       rsvpDeadline: input.rsvpDeadline ?? null,
       maxCapacity: input.maxCapacity ?? null,
       allowPlusOnes: input.allowPlusOnes ?? true,
       requireApproval: input.requireApproval ?? false,
       collectDietary: input.collectDietary ?? true,
+      seatingPublished: input.seatingPublished ?? false,
       isPasswordProtected: input.isPasswordProtected ?? false,
       hasAccessPin: input.isPasswordProtected ?? false,
       viewCount: 0,
@@ -551,17 +646,6 @@ export const demoStore = {
       updatedAt: new Date().toISOString(),
     };
     db.events[idx] = updated;
-    db.activities.unshift({
-      id: randomToken('act'),
-      eventId: updated.id,
-      type:
-        updated.status === 'PUBLISHED' && prev.status !== 'PUBLISHED'
-          ? 'EVENT_PUBLISHED'
-          : 'EVENT_UPDATED',
-      summary: `Updated "${updated.title}"`,
-      createdAt: new Date().toISOString(),
-      event: { id: updated.id, title: updated.title, slug: updated.slug },
-    });
     saveDb(db);
     return {
       ...updated,
@@ -583,27 +667,34 @@ export const demoStore = {
     const db = loadDb();
     db.events = db.events.filter((e) => e.id !== id);
     db.guests = db.guests.filter((g) => g.eventId !== id);
+    db.tables = db.tables.filter((t) => t.eventId !== id);
+    db.tasks = db.tasks.filter((t) => t.eventId !== id);
+    db.budget = db.budget.filter((b) => b.eventId !== id);
+    db.vendors = db.vendors.filter((v) => v.eventId !== id);
+    db.coPlanners = db.coPlanners.filter((c) => c.eventId !== id);
+    db.photos = db.photos.filter((p) => p.eventId !== id);
     db.activities = db.activities.filter((a) => a.eventId !== id);
     saveDb(db);
   },
 
   listGuests(eventId?: string): InvitaraGuest[] {
     const db = loadDb();
-    return eventId ? db.guests.filter((g) => g.eventId === eventId) : db.guests;
+    const filtered = eventId
+      ? db.guests.filter((g) => g.eventId === eventId)
+      : db.guests;
+    return filtered.map((g) => ({
+      ...g,
+      table: g.tableId
+        ? db.tables.find((t) => t.id === g.tableId)
+          ? { id: g.tableId, name: db.tables.find((t) => t.id === g.tableId)!.name }
+          : null
+        : null,
+    }));
   },
 
   createGuest(
     eventId: string,
-    input: {
-      fullName: string;
-      email?: string;
-      phone?: string;
-      groupName?: string;
-      rsvpStatus?: RsvpStatus;
-      plusOnesAllowed?: number;
-      plusOnesCount?: number;
-      dietaryNotes?: string;
-    },
+    input: Partial<InvitaraGuest> & { fullName: string },
   ): InvitaraGuest {
     const db = loadDb();
     const guest: InvitaraGuest = {
@@ -613,7 +704,11 @@ export const demoStore = {
       email: input.email?.trim().toLowerCase() || null,
       phone: input.phone?.trim() || null,
       groupName: input.groupName?.trim() || 'General',
+      side: input.side?.trim() || null,
+      functionTag: input.functionTag?.trim() || 'Main Event',
+      salutationType: input.salutationType ?? 'SOLO',
       rsvpStatus: input.rsvpStatus ?? 'PENDING',
+      approvalStatus: input.approvalStatus ?? 'APPROVED',
       plusOnesAllowed: input.plusOnesAllowed ?? 1,
       plusOnesCount: input.plusOnesCount ?? 0,
       dietaryNotes: input.dietaryNotes?.trim() || null,
@@ -622,20 +717,35 @@ export const demoStore = {
       createdAt: new Date().toISOString(),
     };
     db.guests.unshift(guest);
-    db.activities.unshift({
-      id: randomToken('act'),
-      eventId,
-      type: 'GUEST_ADDED',
-      summary: `Added guest ${guest.fullName}`,
-      createdAt: new Date().toISOString(),
-    });
     saveDb(db);
     return guest;
   },
 
+  updateGuest(
+    eventId: string,
+    guestId: string,
+    patch: Partial<InvitaraGuest>,
+  ): InvitaraGuest | null {
+    const db = loadDb();
+    const idx = db.guests.findIndex(
+      (g) => g.id === guestId && g.eventId === eventId,
+    );
+    if (idx === -1) return null;
+    db.guests[idx] = { ...db.guests[idx], ...patch };
+    saveDb(db);
+    return db.guests[idx];
+  },
+
   importGuests(
     eventId: string,
-    guests: Array<{ fullName: string; email?: string; groupName?: string }>,
+    guests: Array<{
+      fullName: string;
+      email?: string;
+      phone?: string;
+      groupName?: string;
+      side?: string;
+      salutationType?: 'SOLO' | 'COUPLE' | 'FAMILY';
+    }>,
   ) {
     const db = loadDb();
     const existingEmails = new Set(
@@ -657,8 +767,13 @@ export const demoStore = {
         eventId,
         fullName: item.fullName.trim(),
         email,
+        phone: item.phone?.trim() || null,
         groupName: item.groupName?.trim() || 'General',
+        side: item.side?.trim() || null,
+        functionTag: 'Main Event',
+        salutationType: item.salutationType ?? 'SOLO',
         rsvpStatus: 'PENDING',
+        approvalStatus: 'APPROVED',
         plusOnesAllowed: 1,
         plusOnesCount: 0,
         inviteToken: randomToken('tok'),
@@ -666,15 +781,6 @@ export const demoStore = {
         createdAt: new Date().toISOString(),
       });
       importedCount += 1;
-    }
-    if (importedCount > 0) {
-      db.activities.unshift({
-        id: randomToken('act'),
-        eventId,
-        type: 'GUEST_IMPORTED',
-        summary: `Imported ${importedCount} guests`,
-        createdAt: new Date().toISOString(),
-      });
     }
     saveDb(db);
     return { importedCount, skippedDuplicates };
@@ -688,23 +794,13 @@ export const demoStore = {
     if (idx === -1) return null;
     const prev = db.guests[idx];
     const nextState = !prev.checkedInAt;
-    const updated: InvitaraGuest = {
+    db.guests[idx] = {
       ...prev,
       checkedInAt: nextState ? new Date().toISOString() : null,
-      checkedInBy: nextState ? 'Organizer Door Pass' : null,
+      checkedInBy: nextState ? 'Door Pass Scanner' : null,
     };
-    db.guests[idx] = updated;
-    if (nextState) {
-      db.activities.unshift({
-        id: randomToken('act'),
-        eventId,
-        type: 'GUEST_CHECKED_IN',
-        summary: `Checked in ${updated.fullName}`,
-        createdAt: new Date().toISOString(),
-      });
-    }
     saveDb(db);
-    return updated;
+    return db.guests[idx];
   },
 
   verifyQrCheckIn(eventId: string, token: string) {
@@ -718,7 +814,7 @@ export const demoStore = {
     if (idx === -1) return null;
     const prev = db.guests[idx];
     const alreadyCheckedIn = Boolean(prev.checkedInAt);
-    const updated: InvitaraGuest = alreadyCheckedIn
+    const updated = alreadyCheckedIn
       ? prev
       : {
           ...prev,
@@ -736,6 +832,264 @@ export const demoStore = {
       (g) => !(g.id === guestId && g.eventId === eventId),
     );
     saveDb(db);
+  },
+
+  // Seating Floorplan
+  getFloorplan(eventId: string) {
+    const db = loadDb();
+    const event = db.events.find((e) => e.id === eventId);
+    return {
+      seatingPublished: Boolean(event?.seatingPublished),
+      tables: db.tables.filter((t) => t.eventId === eventId),
+      guests: db.guests.filter((g) => g.eventId === eventId),
+    };
+  },
+
+  createTable(
+    eventId: string,
+    input: {
+      name: string;
+      shape?: 'ROUND' | 'SQUARE' | 'LONG' | 'HEAD';
+      capacity?: number;
+      posX?: number;
+      posY?: number;
+    },
+  ): SeatingTable {
+    const db = loadDb();
+    const tbl: SeatingTable = {
+      id: randomToken('tbl'),
+      eventId,
+      name: input.name.trim(),
+      shape: input.shape ?? 'ROUND',
+      capacity: input.capacity ?? 8,
+      posX: input.posX ?? 140,
+      posY: input.posY ?? 140,
+    };
+    db.tables.push(tbl);
+    saveDb(db);
+    return tbl;
+  },
+
+  updateTable(eventId: string, tableId: string, patch: Partial<SeatingTable>) {
+    const db = loadDb();
+    const idx = db.tables.findIndex(
+      (t) => t.id === tableId && t.eventId === eventId,
+    );
+    if (idx === -1) return null;
+    db.tables[idx] = { ...db.tables[idx], ...patch };
+    saveDb(db);
+    return db.tables[idx];
+  },
+
+  deleteTable(eventId: string, tableId: string) {
+    const db = loadDb();
+    db.tables = db.tables.filter(
+      (t) => !(t.id === tableId && t.eventId === eventId),
+    );
+    db.guests = db.guests.map((g) =>
+      g.tableId === tableId ? { ...g, tableId: null, seatNumber: null } : g,
+    );
+    saveDb(db);
+  },
+
+  assignSeat(
+    eventId: string,
+    guestId: string,
+    tableId: string | null,
+    seatNumber: number | null,
+  ) {
+    const db = loadDb();
+    const idx = db.guests.findIndex(
+      (g) => g.id === guestId && g.eventId === eventId,
+    );
+    if (idx === -1) return null;
+    db.guests[idx] = {
+      ...db.guests[idx],
+      tableId,
+      seatNumber: tableId ? seatNumber : null,
+    };
+    saveDb(db);
+    return db.guests[idx];
+  },
+
+  autoSeatGuests(eventId: string) {
+    const db = loadDb();
+    const tables = db.tables.filter((t) => t.eventId === eventId);
+    const eventGuests = db.guests.filter(
+      (g) =>
+        g.eventId === eventId &&
+        (g.rsvpStatus === 'ATTENDING' || g.rsvpStatus === 'PENDING'),
+    );
+    const usedByTable = new Map<string, Set<number>>();
+    for (const t of tables) usedByTable.set(t.id, new Set());
+    for (const g of eventGuests) {
+      if (g.tableId && g.seatNumber) usedByTable.get(g.tableId)?.add(g.seatNumber);
+    }
+
+    let seatedCount = 0;
+    for (const guest of eventGuests) {
+      if (guest.tableId) continue;
+      for (const table of tables) {
+        const used = usedByTable.get(table.id)!;
+        if (used.size < table.capacity) {
+          let seat = 1;
+          while (used.has(seat) && seat <= table.capacity) seat += 1;
+          if (seat <= table.capacity) {
+            used.add(seat);
+            guest.tableId = table.id;
+            guest.seatNumber = seat;
+            seatedCount += 1;
+            break;
+          }
+        }
+      }
+    }
+    saveDb(db);
+    return { seatedCount };
+  },
+
+  // Planning Suite
+  getPlanningBundle(eventId: string) {
+    const db = loadDb();
+    return {
+      tasks: db.tasks.filter((t) => t.eventId === eventId),
+      budgetItems: db.budget.filter((b) => b.eventId === eventId),
+      vendors: db.vendors.filter((v) => v.eventId === eventId),
+      coPlanners: db.coPlanners.filter((c) => c.eventId === eventId),
+      guestPhotos: db.photos.filter((p) => p.eventId === eventId),
+    };
+  },
+
+  createTask(eventId: string, input: { title: string; category?: string; dueDate?: string; assignee?: string }) {
+    const db = loadDb();
+    const task: PlanningTask = {
+      id: randomToken('tsk'),
+      eventId,
+      title: input.title.trim(),
+      category: input.category || 'General',
+      dueDate: input.dueDate || null,
+      completed: false,
+      assignee: input.assignee || null,
+    };
+    db.tasks.push(task);
+    saveDb(db);
+    return task;
+  },
+
+  toggleTask(eventId: string, taskId: string, completed: boolean) {
+    const db = loadDb();
+    const idx = db.tasks.findIndex((t) => t.id === taskId && t.eventId === eventId);
+    if (idx !== -1) {
+      db.tasks[idx].completed = completed;
+      saveDb(db);
+    }
+  },
+
+  deleteTask(eventId: string, taskId: string) {
+    const db = loadDb();
+    db.tasks = db.tasks.filter((t) => !(t.id === taskId && t.eventId === eventId));
+    saveDb(db);
+  },
+
+  createBudgetItem(
+    eventId: string,
+    input: { title: string; category?: string; estimatedAmount?: number; actualAmount?: number; depositPaid?: number },
+  ) {
+    const db = loadDb();
+    const item: BudgetItem = {
+      id: randomToken('bdg'),
+      eventId,
+      title: input.title.trim(),
+      category: input.category || 'Venue & Catering',
+      estimatedAmount: input.estimatedAmount ?? 0,
+      actualAmount: input.actualAmount ?? 0,
+      depositPaid: input.depositPaid ?? 0,
+    };
+    db.budget.push(item);
+    saveDb(db);
+    return item;
+  },
+
+  deleteBudgetItem(eventId: string, itemId: string) {
+    const db = loadDb();
+    db.budget = db.budget.filter((b) => !(b.id === itemId && b.eventId === eventId));
+    saveDb(db);
+  },
+
+  createVendor(
+    eventId: string,
+    input: { name: string; category?: string; phone?: string; email?: string; status?: string },
+  ) {
+    const db = loadDb();
+    const vendor: VendorItem = {
+      id: randomToken('vnd'),
+      eventId,
+      name: input.name.trim(),
+      category: input.category || 'Photography',
+      phone: input.phone || null,
+      email: input.email || null,
+      status: input.status || 'Booked',
+    };
+    db.vendors.push(vendor);
+    saveDb(db);
+    return vendor;
+  },
+
+  deleteVendor(eventId: string, vendorId: string) {
+    const db = loadDb();
+    db.vendors = db.vendors.filter((v) => !(v.id === vendorId && v.eventId === eventId));
+    saveDb(db);
+  },
+
+  createCoPlanner(
+    eventId: string,
+    input: { name: string; email: string; roleLabel?: string; permissions: Record<string, 'edit' | 'view' | 'none'> },
+  ) {
+    const db = loadDb();
+    const cp: CoPlanner = {
+      id: randomToken('cpl'),
+      eventId,
+      name: input.name.trim(),
+      email: input.email.trim(),
+      roleLabel: input.roleLabel || 'Family Co-Planner',
+      permissions: input.permissions,
+    };
+    db.coPlanners.push(cp);
+    saveDb(db);
+    return cp;
+  },
+
+  deleteCoPlanner(eventId: string, coPlannerId: string) {
+    const db = loadDb();
+    db.coPlanners = db.coPlanners.filter((c) => !(c.id === coPlannerId && c.eventId === eventId));
+    saveDb(db);
+  },
+
+  togglePhotoApproval(eventId: string, photoId: string, approved: boolean) {
+    const db = loadDb();
+    const idx = db.photos.findIndex((p) => p.id === photoId && p.eventId === eventId);
+    if (idx !== -1) {
+      db.photos[idx].approved = approved;
+      saveDb(db);
+    }
+  },
+
+  submitGuestPhoto(slug: string, body: { uploaderName: string; imageUrl: string; caption?: string }) {
+    const db = loadDb();
+    const event = db.events.find((e) => e.slug === slug);
+    if (!event) throw new Error('Event not found');
+    const photo: GuestPhoto = {
+      id: randomToken('pht'),
+      eventId: event.id,
+      uploaderName: body.uploaderName.trim() || 'Guest',
+      imageUrl: body.imageUrl.trim(),
+      caption: body.caption?.trim() || null,
+      approved: false,
+      createdAt: new Date().toISOString(),
+    };
+    db.photos.unshift(photo);
+    saveDb(db);
+    return photo;
   },
 
   async getPublicInvitation(
@@ -757,10 +1111,29 @@ export const demoStore = {
       ? eventGuests.find((g) => g.inviteToken === inviteToken)
       : undefined;
 
+    if (matchedGuest && !matchedGuest.openedAt) {
+      matchedGuest.openedAt = new Date().toISOString();
+      saveDb(db);
+    }
+
     const pass =
       matchedGuest && matchedGuest.rsvpStatus === 'ATTENDING'
         ? await generatePassQr(matchedGuest.qrCodeToken)
         : null;
+
+    const matchedTable = matchedGuest?.tableId
+      ? db.tables.find((t) => t.id === matchedGuest.tableId)
+      : undefined;
+
+    const seatingDirectory = event.seatingPublished
+      ? eventGuests
+          .filter((g) => g.tableId)
+          .map((g) => ({
+            fullName: g.fullName,
+            tableName: db.tables.find((t) => t.id === g.tableId)?.name ?? 'Table',
+            seatNumber: g.seatNumber ?? null,
+          }))
+      : [];
 
     return {
       locked: false,
@@ -769,6 +1142,8 @@ export const demoStore = {
       title: event.title,
       subtitle: event.subtitle,
       description: event.description,
+      storyTitle: event.storyTitle,
+      storyBody: event.storyBody,
       hostNames: event.hostNames,
       eventType: event.eventType,
       startsAt: event.startsAt,
@@ -781,11 +1156,16 @@ export const demoStore = {
       virtualMeetingUrl: event.virtualMeetingUrl,
       coverImageUrl: event.coverImageUrl,
       themeId: event.themeId,
+      openingStyle: event.openingStyle,
+      musicTrackId: event.musicTrackId,
       designConfig: event.designConfig,
+      sectionsConfig: event.sectionsConfig ?? [],
       scheduleItems: event.scheduleItems ?? [],
       faqItems: event.faqItems ?? [],
       dressCode: event.dressCode,
       registryLinks: event.registryLinks ?? [],
+      galleryPhotos: event.galleryPhotos ?? [],
+      guestPhotos: db.photos.filter((p) => p.eventId === event.id && p.approved),
       rsvpDeadline: event.rsvpDeadline,
       maxCapacity: event.maxCapacity,
       remainingCapacity:
@@ -793,7 +1173,10 @@ export const demoStore = {
           ? Math.max(0, event.maxCapacity - confirmedHeadcount)
           : null,
       allowPlusOnes: event.allowPlusOnes,
+      requireApproval: event.requireApproval,
       collectDietary: event.collectDietary,
+      seatingPublished: event.seatingPublished,
+      seatingDirectory,
       organization: {
         name: db.organization.name,
         brandColor: db.organization.brandColor,
@@ -802,13 +1185,17 @@ export const demoStore = {
         ? {
             fullName: matchedGuest.fullName,
             email: matchedGuest.email,
+            salutationType: matchedGuest.salutationType,
             rsvpStatus: matchedGuest.rsvpStatus,
+            approvalStatus: matchedGuest.approvalStatus,
             plusOnesAllowed: matchedGuest.plusOnesAllowed,
             plusOnesCount: matchedGuest.plusOnesCount,
             dietaryNotes: matchedGuest.dietaryNotes,
             songRequest: matchedGuest.songRequest,
             personalMessage: matchedGuest.personalMessage,
             inviteToken: matchedGuest.inviteToken,
+            tableName: matchedTable?.name ?? null,
+            seatNumber: matchedGuest.seatNumber ?? null,
             pass,
           }
         : null,
@@ -865,6 +1252,9 @@ export const demoStore = {
       }
     }
 
+    const needsApproval =
+      !existing && Boolean(event.requireApproval) && finalStatus === 'ATTENDING';
+
     const updatedGuest: InvitaraGuest = existing
       ? {
           ...existing,
@@ -885,7 +1275,9 @@ export const demoStore = {
           email: emailNorm,
           phone: payload.phone?.trim() || null,
           groupName: 'Public RSVP',
+          salutationType: 'SOLO',
           rsvpStatus: finalStatus,
+          approvalStatus: needsApproval ? 'PENDING_APPROVAL' : 'APPROVED',
           plusOnesAllowed: event.allowPlusOnes ? 5 : 0,
           plusOnesCount: finalStatus === 'ATTENDING' ? plusOnes : 0,
           dietaryNotes: payload.dietaryNotes?.trim() || null,
@@ -913,11 +1305,11 @@ export const demoStore = {
     saveDb(db);
 
     const pass =
-      finalStatus === 'ATTENDING'
+      finalStatus === 'ATTENDING' && !needsApproval
         ? await generatePassQr(updatedGuest.qrCodeToken)
         : null;
 
-    return { waitlisted, guest: updatedGuest, pass };
+    return { waitlisted, pendingApproval: needsApproval, guest: updatedGuest, pass };
   },
 
   getOrganization() {
@@ -941,10 +1333,15 @@ export const demoStore = {
     const header = [
       'Full Name',
       'Email',
-      'Phone',
+      'Phone / WhatsApp',
+      'Salutation',
+      'Side',
+      'Function',
       'Group',
       'RSVP Status',
       'Plus Ones',
+      'Table',
+      'Seat',
       'Dietary Notes',
       'Checked In',
     ].join(',');
@@ -953,9 +1350,14 @@ export const demoStore = {
         escape(g.fullName),
         escape(g.email),
         escape(g.phone),
+        escape(g.salutationType),
+        escape(g.side),
+        escape(g.functionTag),
         escape(g.groupName),
         escape(g.rsvpStatus),
         escape(g.plusOnesCount),
+        escape(g.table?.name ?? ''),
+        escape(g.seatNumber ?? ''),
         escape(g.dietaryNotes),
         escape(g.checkedInAt ? 'Yes' : 'No'),
       ].join(','),
@@ -963,4 +1365,3 @@ export const demoStore = {
     return [header, ...rows].join('\n');
   },
 };
-

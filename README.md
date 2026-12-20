@@ -1,49 +1,42 @@
 # Invitara — Smart Digital Invitation & Event Management Platform
 
-**Tagline:** Create. Invite. Celebrate.
+**Tagline:** Design online. Invite personally. Plan the whole day.
 
-Invitara is a modern, secure Digital Invitation and Event Management Platform built with Next.js 16, React 19, Tailwind CSS v4, NestJS 12, Prisma ORM (PostgreSQL), Redis, and Supabase Auth.
+Invitara is a full-stack Digital Invitation, RSVP, Table Seating, and Event Planning platform built with **Next.js 16 (standalone)**, **React 19**, **Tailwind CSS v4**, **NestJS 12**, **Prisma ORM (PostgreSQL)**, **Redis**, and **Supabase Auth**.
 
-## Key Capabilities
+## Platform Capabilities
 
-- **Interactive Invitation Studio (`/dashboard/invitations/new`, `/dashboard/invitations/[id]`)**: Split-screen editor with Desktop/Mobile live preview, 6 curated themes, editorial serif/modern sans typography, envelope reveal, countdown timer, schedule timeline, FAQs, and PIN protection.
-- **Public Digital Invitation & RSVP Engine (`/i/[slug]`)**: Personalized VIP greetings via `?token=`, scrypt PIN-gate unlocking, capacity enforcement with automatic waitlisting, one-click `.ics` calendar downloads, and instant HMAC-signed QR entry passes.
-- **Guest CRM & Venue Door Check-In (`/dashboard/guests`)**: Searchable/filterable guest directory, bulk CSV/text import, formula-injection-safe CSV export, personal VIP invite links, and instant QR pass verification.
-- **Hardened Security**:
-  - Next.js 16 `proxy.ts` session handling, PKCE `/auth/callback` with open-redirect validation, and security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
-  - NestJS `helmet`, strict CORS allowlist, `ValidationPipe` (`whitelist` + `forbidNonWhitelisted`), `@nestjs/throttler` rate limiting, Supabase JWT/JWKS guard, `scrypt` PIN hashing, and HMAC-SHA256 QR pass signing.
+- **Template Gallery & Interactive Opening Seals (`/templates`)**: 15 curated designs across **Wedding**, **Birthday**, **Parties**, and **Corporate** with interactive pearl seals, crimson wax seals, ring envelopes, gift boxes, snow globes, crackers, and VIP lanyard passes.
+- **Online Live Invitation Editor (`/dashboard/invitations/new`, `/dashboard/invitations/[id]`)**: Split-screen studio with Undo/Redo, phone & full-card live preview, show/hide/reorder sections, custom fonts & accent colors, multi-function event schedules, built-in previewable background music library, and live editing after sending.
+- **Guest List, Personalized Links & WhatsApp (`/dashboard/guests`)**: Per-guest salutation types (`SOLO` / `COUPLE` / `FAMILY`), side & function tags, Excel/CSV bulk import, formula-safe CSV export, customizable WhatsApp message templates with one-click dispatch, host approval queue for public RSVPs, printable entrance QR signs, and door QR pass verification.
+- **Table Arrangement & Seating Designer (`/dashboard/seating`)**: Drag-and-drop floorplan (Round, Square, Long, Head tables), visual seat chips, Auto-Seat assignment, printable seating charts & foldable name cards, and published **"Find Your Table"** guest search on live invitations.
+- **Planning Tools Suite (`/dashboard/planning`)**: Task checklist with due dates, budget & deposit tracker with CSV export, vendor directory, liquor & beverage calculator, Co-Planners with per-tool view/edit permissions, and guest photo gallery moderation.
 
-## Getting Started
+## Run Locally with Docker (Recommended)
 
-1. Ensure Node.js (>= 20) and pnpm are installed (plus Docker for PostgreSQL & Redis).
-2. Start PostgreSQL and Redis:
-   ```bash
-   docker compose up -d
-   ```
-3. Install dependencies and generate the Prisma client:
-   ```bash
-   pnpm install
-   ```
-4. Apply the Prisma schema (when PostgreSQL is running):
-   ```bash
-   pnpm --filter backend exec prisma db push
-   ```
-5. Start both frontend (`:3000`) and backend (`:3001`):
-   ```bash
-   pnpm dev
-   ```
+Run the entire stack (**PostgreSQL + Redis + NestJS API + Next.js Frontend**) in Docker with one command:
+
+```bash
+docker compose up --build
+```
+
+- **Frontend:** `http://localhost:3000`
+- **Templates Gallery:** `http://localhost:3000/templates`
+- **Backend API & Health:** `http://localhost:3001/api/health`
+- **Live Demo Invitations:**
+  - Wedding: `http://localhost:3000/i/sanduni-ravindu-wedding?token=tok_kasun_vip`
+  - Birthday: `http://localhost:3000/i/amaya-turns-five`
+  - Team Pass: `http://localhost:3000/i/year-end-team-meetup`
+
+*(If Docker reports `permission denied` on `/var/run/docker.sock`, run `sudo usermod -aG docker "$USER" && newgrp docker` or `sudo docker compose up --build`.)*
 
 ## Verification Commands
 
-- **Backend tests & lint:**
-  ```bash
-  pnpm --filter backend lint
-  pnpm --filter backend test
-  pnpm --filter backend test:e2e
-  pnpm --filter backend build
-  ```
-- **Frontend lint & build:**
-  ```bash
-  pnpm --filter frontend lint
-  pnpm --filter frontend build
-  ```
+```bash
+pnpm --filter backend lint
+pnpm --filter backend test
+pnpm --filter backend test:e2e
+pnpm --filter backend build
+pnpm --filter frontend lint
+pnpm --filter frontend build
+```

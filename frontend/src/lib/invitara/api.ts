@@ -1,11 +1,17 @@
 import { createClient } from '@/lib/supabase/client';
 import { demoStore } from './demo-store';
 import type {
+  BudgetItem,
+  CoPlanner,
   DashboardOverview,
+  GuestPhoto,
   InvitaraEvent,
   InvitaraGuest,
+  PlanningTask,
   PublicInvitationResponse,
   RsvpStatus,
+  SeatingTable,
+  VendorItem,
 } from './types';
 
 const API_BASE =
@@ -22,10 +28,16 @@ async function getAccessToken(): Promise<string | null> {
   try {
     const supabase = createClient();
     const { data } = await supabase.auth.getSession();
-    return data.session?.access_token ?? null;
+    if (data.session?.access_token) {
+      return data.session.access_token;
+    }
   } catch {
-    return null;
+    // Fallback to local docker token if running in Docker local mode
   }
+  if (typeof document !== 'undefined' && document.cookie.includes('invitara_demo=1')) {
+    return 'invitara-local-docker-session';
+  }
+  return null;
 }
 
 async function apiFetch<T>(
@@ -110,7 +122,7 @@ export const invitaraApi = {
         body: JSON.stringify(payload),
       });
       if (res.ok) return res.data;
-      if (res.status >= 400 && res.status < 500) {
+      if (res.status >= 400 && res.status < 500 && res.status !== 401) {
         throw new Error(res.message);
       }
     }
@@ -128,7 +140,7 @@ export const invitaraApi = {
         body: JSON.stringify(payload),
       });
       if (res.ok) return res.data;
-      if (res.status >= 400 && res.status < 500) {
+      if (res.status >= 400 && res.status < 500 && res.status !== 401) {
         throw new Error(res.message);
       }
     }
@@ -166,15 +178,7 @@ export const invitaraApi = {
 
   async createGuest(
     eventId: string,
-    payload: {
-      fullName: string;
-      email?: string;
-      phone?: string;
-      groupName?: string;
-      rsvpStatus?: RsvpStatus;
-      plusOnesAllowed?: number;
-      dietaryNotes?: string;
-    },
+    payload: Partial<InvitaraGuest> & { fullName: string; rsvpStatus?: RsvpStatus },
   ): Promise<InvitaraGuest> {
     const token = await getAccessToken();
     if (token) {
@@ -183,14 +187,56 @@ export const invitaraApi = {
         body: JSON.stringify(payload),
       });
       if (res.ok) return res.data;
-      if (res.status >= 400 && res.status < 500) throw new Error(res.message);
+      if (res.status >= 400 && res.status < 500 && res.status !== 401) {
+        throw new Error(res.message);
+      }
     }
     return demoStore.createGuest(eventId, payload);
   },
 
+  async updateGuest(
+    eventId: string,
+    guestId: string,
+    payload: Partial<InvitaraGuest>,
+  ): Promise<InvitaraGuest | null> {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<InvitaraGuest>(
+        `/api/events/${eventId}/guests/${guestId}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        },
+      );
+      if (res.ok) return res.data;
+    }
+    return demoStore.updateGuest(eventId, guestId, payload);
+  },
+
+  async markWhatsappSent(eventId: string, guestId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<InvitaraGuest>(
+        `/api/events/${eventId}/guests/${guestId}/whatsapp-sent`,
+        { method: 'POST' },
+      );
+      if (res.ok) return res.data;
+    }
+    return demoStore.updateGuest(eventId, guestId, {
+      whatsappSentAt: new Date().toISOString(),
+    });
+  },
+
   async importGuests(
     eventId: string,
-    guests: Array<{ fullName: string; email?: string; groupName?: string }>,
+    guests: Array<{
+      fullName: string;
+      email?: string;
+      phone?: string;
+      groupName?: string;
+      side?: string;
+      salutationType?: 'SOLO' | 'COUPLE' | 'FAMILY';
+    }>,
   ) {
     const token = await getAccessToken();
     if (token) {
@@ -230,7 +276,9 @@ export const invitaraApi = {
         body: JSON.stringify({ token: tokenCode }),
       });
       if (res.ok) return res.data;
-      if (res.status >= 400 && res.status < 500) throw new Error(res.message);
+      if (res.status >= 400 && res.status < 500 && res.status !== 401) {
+        throw new Error(res.message);
+      }
     }
     const localRes = demoStore.verifyQrCheckIn(eventId, tokenCode);
     if (!localRes) throw new Error('Pass token not found for this event');
@@ -248,6 +296,229 @@ export const invitaraApi = {
     demoStore.deleteGuest(eventId, guestId);
   },
 
+  // Seating API
+  async getFloorplan(eventId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<{
+        seatingPublished: boolean;
+        tables: SeatingTable[];
+        guests: InvitaraGuest[];
+      }>(`/api/events/${eventId}/seating`);
+      if (res.ok) return res.data;
+    }
+    return demoStore.getFloorplan(eventId);
+  },
+
+  async createTable(
+    eventId: string,
+    payload: { name: string; shape?: 'ROUND' | 'SQUARE' | 'LONG' | 'HEAD'; capacity?: number; posX?: number; posY?: number },
+  ) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<SeatingTable>(
+        `/api/events/${eventId}/seating/tables`,
+        { method: 'POST', body: JSON.stringify(payload) },
+      );
+      if (res.ok) return res.data;
+    }
+    return demoStore.createTable(eventId, payload);
+  },
+
+  async updateTable(eventId: string, tableId: string, payload: Partial<SeatingTable>) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<SeatingTable>(
+        `/api/events/${eventId}/seating/tables/${tableId}`,
+        { method: 'PATCH', body: JSON.stringify(payload) },
+      );
+      if (res.ok) return res.data;
+    }
+    return demoStore.updateTable(eventId, tableId, payload);
+  },
+
+  async deleteTable(eventId: string, tableId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch(`/api/events/${eventId}/seating/tables/${tableId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) return;
+    }
+    demoStore.deleteTable(eventId, tableId);
+  },
+
+  async assignSeat(
+    eventId: string,
+    guestId: string,
+    tableId: string | null,
+    seatNumber: number | null,
+  ) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<InvitaraGuest>(
+        `/api/events/${eventId}/seating/assign`,
+        { method: 'POST', body: JSON.stringify({ guestId, tableId, seatNumber }) },
+      );
+      if (res.ok) return res.data;
+    }
+    return demoStore.assignSeat(eventId, guestId, tableId, seatNumber);
+  },
+
+  async autoSeatGuests(eventId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<{ seatedCount: number }>(
+        `/api/events/${eventId}/seating/auto-seat`,
+        { method: 'POST' },
+      );
+      if (res.ok) return res.data;
+    }
+    return demoStore.autoSeatGuests(eventId);
+  },
+
+  // Planning Suite API
+  async getPlanningBundle(eventId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<{
+        tasks: PlanningTask[];
+        budgetItems: BudgetItem[];
+        vendors: VendorItem[];
+        coPlanners: CoPlanner[];
+        guestPhotos: GuestPhoto[];
+      }>(`/api/events/${eventId}/planning`);
+      if (res.ok) return res.data;
+    }
+    return demoStore.getPlanningBundle(eventId);
+  },
+
+  async createTask(eventId: string, payload: { title: string; category?: string; dueDate?: string; assignee?: string }) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<PlanningTask>(`/api/events/${eventId}/planning/tasks`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return res.data;
+    }
+    return demoStore.createTask(eventId, payload);
+  },
+
+  async toggleTask(eventId: string, taskId: string, completed: boolean) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch(`/api/events/${eventId}/planning/tasks/${taskId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ completed }),
+      });
+      if (res.ok) return;
+    }
+    demoStore.toggleTask(eventId, taskId, completed);
+  },
+
+  async deleteTask(eventId: string, taskId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch(`/api/events/${eventId}/planning/tasks/${taskId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) return;
+    }
+    demoStore.deleteTask(eventId, taskId);
+  },
+
+  async createBudgetItem(
+    eventId: string,
+    payload: { title: string; category?: string; estimatedAmount?: number; actualAmount?: number; depositPaid?: number },
+  ) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<BudgetItem>(`/api/events/${eventId}/planning/budget`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return res.data;
+    }
+    return demoStore.createBudgetItem(eventId, payload);
+  },
+
+  async deleteBudgetItem(eventId: string, itemId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch(`/api/events/${eventId}/planning/budget/${itemId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) return;
+    }
+    demoStore.deleteBudgetItem(eventId, itemId);
+  },
+
+  async createVendor(
+    eventId: string,
+    payload: { name: string; category?: string; phone?: string; email?: string; status?: string },
+  ) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<VendorItem>(`/api/events/${eventId}/planning/vendors`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return res.data;
+    }
+    return demoStore.createVendor(eventId, payload);
+  },
+
+  async deleteVendor(eventId: string, vendorId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch(`/api/events/${eventId}/planning/vendors/${vendorId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) return;
+    }
+    demoStore.deleteVendor(eventId, vendorId);
+  },
+
+  async createCoPlanner(
+    eventId: string,
+    payload: { name: string; email: string; roleLabel?: string; permissions: Record<string, 'edit' | 'view' | 'none'> },
+  ) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch<CoPlanner>(`/api/events/${eventId}/planning/co-planners`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) return res.data;
+    }
+    return demoStore.createCoPlanner(eventId, payload);
+  },
+
+  async deleteCoPlanner(eventId: string, coPlannerId: string) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch(`/api/events/${eventId}/planning/co-planners/${coPlannerId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) return;
+    }
+    demoStore.deleteCoPlanner(eventId, coPlannerId);
+  },
+
+  async togglePhotoApproval(eventId: string, photoId: string, approved: boolean) {
+    const token = await getAccessToken();
+    if (token) {
+      const res = await apiFetch(`/api/events/${eventId}/planning/photos/${photoId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ approved }),
+      });
+      if (res.ok) return;
+    }
+    demoStore.togglePhotoApproval(eventId, photoId, approved);
+  },
+
+  // Public Endpoints
   async getPublicInvitation(
     slug: string,
     inviteToken?: string,
@@ -290,6 +561,7 @@ export const invitaraApi = {
   ) {
     const res = await apiFetch<{
       waitlisted: boolean;
+      pendingApproval?: boolean;
       guest: InvitaraGuest;
       pass: { signedPassToken: string; qrDataUrl: string } | null;
     }>(`/api/public/invitations/${encodeURIComponent(slug)}/rsvp`, {
@@ -299,5 +571,20 @@ export const invitaraApi = {
     if (res.ok) return res.data;
     if (res.status >= 400 && res.status < 500) throw new Error(res.message);
     return demoStore.submitPublicRsvp(slug, payload);
+  },
+
+  async submitGuestPhoto(
+    slug: string,
+    payload: { uploaderName: string; imageUrl: string; caption?: string },
+  ) {
+    const res = await apiFetch<GuestPhoto>(
+      `/api/public/invitations/${encodeURIComponent(slug)}/photos`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
+    if (res.ok) return res.data;
+    return demoStore.submitGuestPhoto(slug, payload);
   },
 };

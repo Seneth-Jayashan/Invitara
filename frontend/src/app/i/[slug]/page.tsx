@@ -3,7 +3,15 @@
 import { Suspense, use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Clock, Lock, Sparkles, XCircle } from 'lucide-react';
+import {
+  Camera,
+  CheckCircle2,
+  Clock,
+  Lock,
+  MessageCircle,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
 import { invitaraApi } from '@/lib/invitara/api';
 import { getInvitationTheme } from '@/lib/invitara/themes';
 import type { PassPayload, PublicInvitationResponse } from '@/lib/invitara/types';
@@ -71,19 +79,24 @@ function PublicInvitationContent({ slug }: { slug: string }) {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [rsvpChoice, setRsvpChoice] = useState<'ATTENDING' | 'MAYBE' | 'DECLINED'>(
     'ATTENDING',
   );
   const [plusOnesCount, setPlusOnesCount] = useState(0);
   const [dietaryNotes, setDietaryNotes] = useState('');
-  const [songRequest, setSongRequest] = useState('');
   const [personalMessage, setPersonalMessage] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [photoName, setPhotoName] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [photoCaption, setPhotoCaption] = useState('');
+
   const [submittedState, setSubmittedState] = useState<{
     status: string;
     waitlisted: boolean;
+    pendingApproval?: boolean;
     guestName: string;
     partySize: number;
     pass: PassPayload | null;
@@ -102,7 +115,6 @@ function PublicInvitationContent({ slug }: { slug: string }) {
           setEmail(g.email ?? '');
           setPlusOnesCount(g.plusOnesCount);
           setDietaryNotes(g.dietaryNotes ?? '');
-          setSongRequest(g.songRequest ?? '');
           setPersonalMessage(g.personalMessage ?? '');
           if (g.pass) {
             setSubmittedState({
@@ -129,7 +141,7 @@ function PublicInvitationContent({ slug }: { slug: string }) {
     setPinError('');
     const res = await invitaraApi.verifyInvitationPin(slug, pinInput, inviteToken);
     if (!res || res.locked) {
-      setPinError('Incorrect PIN. Please check with your event host.');
+      setPinError('Incorrect PIN. Please check with your host.');
       return;
     }
     setUnlockedPin(pinInput);
@@ -144,10 +156,10 @@ function PublicInvitationContent({ slug }: { slug: string }) {
       const res = await invitaraApi.submitPublicRsvp(slug, {
         fullName: fullName.trim(),
         email: email.trim() || undefined,
+        phone: phone.trim() || undefined,
         rsvpStatus: rsvpChoice,
         plusOnesCount: rsvpChoice === 'ATTENDING' ? plusOnesCount : 0,
         dietaryNotes: dietaryNotes.trim() || undefined,
-        songRequest: songRequest.trim() || undefined,
         personalMessage: personalMessage.trim() || undefined,
         inviteToken,
         pin: unlockedPin || undefined,
@@ -157,26 +169,39 @@ function PublicInvitationContent({ slug }: { slug: string }) {
       setSubmittedState({
         status: res.guest.rsvpStatus,
         waitlisted: res.waitlisted,
+        pendingApproval: res.pendingApproval,
         guestName: res.guest.fullName,
         partySize: 1 + res.guest.plusOnesCount,
         pass: res.pass,
       });
 
       notify({
-        tone: res.waitlisted ? 'info' : 'success',
-        title: res.waitlisted
-          ? 'Added to waitlist'
-          : 'RSVP confirmed!',
+        tone: res.waitlisted || res.pendingApproval ? 'info' : 'success',
+        title: res.pendingApproval
+          ? 'RSVP sent for host approval'
+          : res.waitlisted
+            ? 'Added to waitlist'
+            : 'RSVP confirmed!',
       });
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'RSVP could not be submitted',
+        title: 'RSVP failed',
         description: (err as Error).message,
       });
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleShareWhatsAppRsvp = () => {
+    if (!invite) return;
+    const summary = `Hi! RSVP for ${invite.title}: ${fullName || 'Guest'} — ${rsvpChoice}${rsvpChoice === 'ATTENDING' ? ` (${1 + plusOnesCount} guest/s)` : ''}${personalMessage ? `. Note: ${personalMessage}` : ''}`;
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(summary)}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
   };
 
   if (loading) {
@@ -193,9 +218,6 @@ function PublicInvitationContent({ slug }: { slug: string }) {
         <div className="max-w-md text-center space-y-4">
           <Sparkles className="h-10 w-10 text-primary mx-auto" aria-hidden="true" />
           <h1 className="text-2xl font-bold">Invitation unavailable</h1>
-          <p className="text-sm text-muted-foreground">
-            This invitation link may be unpublished or no longer active.
-          </p>
           <Link
             href="/"
             className="inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
@@ -207,33 +229,34 @@ function PublicInvitationContent({ slug }: { slug: string }) {
     );
   }
 
-  const theme = getInvitationTheme(invite.themeId);
+  const { template } = getInvitationTheme(invite.themeId);
+  const accentColor = invite.designConfig?.accentColor || template.accentColor;
 
   if (invite.locked) {
     return (
-      <main className={`min-h-screen flex items-center justify-center p-4 ${theme.surfaceClass}`}>
-        <div className={`w-full max-w-md rounded-3xl border p-8 shadow-2xl space-y-5 ${theme.cardClass}`}>
-          <div className="h-11 w-11 rounded-2xl bg-primary/10 text-primary inline-flex items-center justify-center">
-            <Lock className="h-5 w-5" aria-hidden="true" />
-          </div>
+      <main
+        className="min-h-screen flex items-center justify-center p-4"
+        style={{ backgroundColor: template.surfaceBg, color: template.textColor }}
+      >
+        <div
+          className="w-full max-w-md rounded-3xl border p-8 shadow-2xl space-y-5"
+          style={{ backgroundColor: template.cardBg, borderColor: `${accentColor}40` }}
+        >
+          <Lock className="h-7 w-7" style={{ color: accentColor }} aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="font-display text-3xl font-semibold">{invite.title}</h1>
             <p className="text-sm opacity-75">
-              This private event requires an access PIN to view details and RSVP.
+              Enter your invitation PIN to unlock venue details &amp; RSVP.
             </p>
           </div>
           <form onSubmit={handleUnlockPin} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="invite-pin">Access PIN</Label>
-              <Input
-                id="invite-pin"
-                type="password"
-                required
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder="Enter PIN"
-              />
-            </div>
+            <Input
+              type="password"
+              required
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              placeholder="Enter PIN"
+            />
             {pinError && (
               <p role="alert" className="text-xs text-destructive font-medium">
                 {pinError}
@@ -253,7 +276,10 @@ function PublicInvitationContent({ slug }: { slug: string }) {
   };
 
   return (
-    <div className={`min-h-screen py-8 sm:py-12 px-4 ${theme.surfaceClass}`}>
+    <div
+      className="min-h-screen py-8 sm:py-12 px-4"
+      style={{ backgroundColor: template.surfaceBg, color: template.textColor }}
+    >
       <main className="max-w-4xl mx-auto space-y-8">
         <InvitationCardPreview
           interactiveEnvelope
@@ -261,6 +287,8 @@ function PublicInvitationContent({ slug }: { slug: string }) {
             title: invite.title,
             subtitle: invite.subtitle,
             description: invite.description,
+            storyTitle: invite.storyTitle,
+            storyBody: invite.storyBody,
             hostNames: invite.hostNames,
             eventType: invite.eventType,
             startsAt: invite.startsAt,
@@ -273,48 +301,63 @@ function PublicInvitationContent({ slug }: { slug: string }) {
             virtualMeetingUrl: invite.virtualMeetingUrl,
             coverImageUrl: invite.coverImageUrl,
             themeId: invite.themeId,
+            openingStyle: invite.openingStyle,
+            musicTrackId: invite.musicTrackId,
             designConfig: invite.designConfig,
+            sectionsConfig: invite.sectionsConfig,
             dressCode: invite.dressCode,
             scheduleItems: invite.scheduleItems,
             faqItems: invite.faqItems,
             registryLinks: invite.registryLinks,
+            galleryPhotos: invite.galleryPhotos,
+            guestPhotos: invite.guestPhotos,
+            seatingPublished: invite.seatingPublished,
+            seatingDirectory: invite.seatingDirectory,
             guestGreetingName: invite.personalizedGuest?.fullName,
+            guestSalutationType: invite.personalizedGuest?.salutationType,
+            guestTableName: invite.personalizedGuest?.tableName,
+            guestSeatNumber: invite.personalizedGuest?.seatNumber,
           }}
           onRsvpClick={scrollToRsvp}
           onDownloadCalendar={() => downloadIcsFile(invite)}
         />
 
-        {/* RSVP & QR Entry Pass Section */}
+        {/* RSVP & QR Entry Pass */}
         <section
           id="rsvp-section"
           aria-labelledby="rsvp-heading"
-          className={`rounded-3xl border p-6 sm:p-10 shadow-xl ${theme.cardClass}`}
+          className="rounded-3xl border p-6 sm:p-10 shadow-xl"
+          style={{
+            backgroundColor: template.cardBg,
+            borderColor: `${accentColor}35`,
+          }}
         >
           {submittedState ? (
             <div className="space-y-6 text-center">
-              {submittedState.waitlisted ? (
+              {submittedState.pendingApproval ? (
                 <div className="space-y-2 max-w-md mx-auto">
                   <Clock className="h-10 w-10 text-amber-500 mx-auto" aria-hidden="true" />
                   <h2 id="rsvp-heading" className="font-display text-3xl font-semibold">
-                    You&apos;re on the Priority Waitlist
+                    Awaiting Host Approval
                   </h2>
                   <p className="text-sm opacity-80">
-                    Thank you, {submittedState.guestName}. This event is currently at capacity—we&apos;ll notify you if a seat opens.
+                    Thank you, {submittedState.guestName}. Once the host approves your request, your QR pass will unlock here.
                   </p>
+                </div>
+              ) : submittedState.waitlisted ? (
+                <div className="space-y-2 max-w-md mx-auto">
+                  <Clock className="h-10 w-10 text-amber-500 mx-auto" aria-hidden="true" />
+                  <h2 id="rsvp-heading" className="font-display text-3xl font-semibold">
+                    You&apos;re on the Waitlist
+                  </h2>
                 </div>
               ) : submittedState.status === 'ATTENDING' && submittedState.pass ? (
                 <div className="space-y-5">
                   <div className="space-y-1.5">
-                    <CheckCircle2
-                      className="h-9 w-9 text-emerald-500 mx-auto"
-                      aria-hidden="true"
-                    />
+                    <CheckCircle2 className="h-9 w-9 text-emerald-500 mx-auto" aria-hidden="true" />
                     <h2 id="rsvp-heading" className="font-display text-3xl font-semibold">
                       RSVP Confirmed — See You There!
                     </h2>
-                    <p className="text-sm opacity-80">
-                      Present this QR pass at check-in for express entry.
-                    </p>
                   </div>
                   <QrPassCard
                     eventTitle={invite.title}
@@ -327,44 +370,36 @@ function PublicInvitationContent({ slug }: { slug: string }) {
                   />
                 </div>
               ) : (
-                <div className="space-y-2 max-w-md mx-auto">
+                <div className="space-y-2">
                   <XCircle className="h-9 w-9 opacity-70 mx-auto" aria-hidden="true" />
                   <h2 id="rsvp-heading" className="font-display text-3xl font-semibold">
                     Response Recorded
                   </h2>
-                  <p className="text-sm opacity-80">
-                    Thank you for letting us know, {submittedState.guestName}.
-                  </p>
                 </div>
               )}
 
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setSubmittedState(null)}
-                  className="text-xs font-semibold underline underline-offset-4 opacity-75 hover:opacity-100 cursor-pointer"
-                >
-                  Update my RSVP details
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setSubmittedState(null)}
+                className="text-xs font-semibold underline underline-offset-4 opacity-75 hover:opacity-100 cursor-pointer"
+              >
+                Edit my RSVP
+              </button>
             </div>
           ) : (
             <form onSubmit={handleRsvpSubmit} className="space-y-6 max-w-xl mx-auto">
               <div className="text-center space-y-1">
                 <h2 id="rsvp-heading" className="font-display text-3xl font-semibold">
-                  Confirm Your Attendance
+                  One-Tap RSVP
                 </h2>
                 {invite.remainingCapacity !== null &&
                   invite.remainingCapacity !== undefined && (
                     <p className="text-xs opacity-75">
-                      {invite.remainingCapacity > 0
-                        ? `${invite.remainingCapacity} spots remaining`
-                        : 'Event at capacity — new confirmations join the waitlist'}
+                      {invite.remainingCapacity} spots remaining
                     </p>
                   )}
               </div>
 
-              {/* Honeypot field hidden from users and assistive tech */}
               <input
                 type="text"
                 name="website"
@@ -380,16 +415,24 @@ function PublicInvitationContent({ slug }: { slug: string }) {
                 <legend className="text-sm font-semibold">Will you attend?</legend>
                 <div className="grid grid-cols-3 gap-2.5">
                   {[
-                    { value: 'ATTENDING' as const, label: 'Joyfully Accepts' },
+                    { value: 'ATTENDING' as const, label: 'Attending' },
                     { value: 'MAYBE' as const, label: 'Tentative' },
-                    { value: 'DECLINED' as const, label: 'Regretfully Declines' },
+                    { value: 'DECLINED' as const, label: 'Not Attending' },
                   ].map((opt) => (
                     <label
                       key={opt.value}
-                      className={`flex flex-col items-center justify-center rounded-xl border p-3 text-center text-xs font-semibold cursor-pointer transition-all ${rsvpChoice === opt.value
-                          ? `${theme.badgeClass} ring-2 ring-current`
-                          : `${theme.borderClass} opacity-75 hover:opacity-100`
-                        }`}
+                      className="flex items-center justify-center rounded-xl border p-3 text-center text-xs font-semibold cursor-pointer transition-all"
+                      style={{
+                        backgroundColor:
+                          rsvpChoice === opt.value ? accentColor : 'transparent',
+                        color:
+                          rsvpChoice === opt.value
+                            ? template.isDark
+                              ? '#111'
+                              : '#fff'
+                            : template.textColor,
+                        borderColor: `${accentColor}45`,
+                      }}
                     >
                       <input
                         type="radio"
@@ -410,8 +453,6 @@ function PublicInvitationContent({ slug }: { slug: string }) {
                   <Label htmlFor="rsvp-name">Full Name</Label>
                   <Input
                     id="rsvp-name"
-                    name="fullName"
-                    autoComplete="name"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -419,97 +460,164 @@ function PublicInvitationContent({ slug }: { slug: string }) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="rsvp-email">Email (for pass receipt)</Label>
+                  <Label htmlFor="rsvp-phone">WhatsApp Number</Label>
+                  <Input
+                    id="rsvp-phone"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+94 77 ..."
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="rsvp-email">Email (optional)</Label>
                   <Input
                     id="rsvp-email"
-                    name="email"
                     type="email"
-                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                   />
                 </div>
+                {rsvpChoice === 'ATTENDING' && invite.allowPlusOnes && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="rsvp-plus">Head Count</Label>
+                    <select
+                      id="rsvp-plus"
+                      value={plusOnesCount}
+                      onChange={(e) => setPlusOnesCount(Number(e.target.value))}
+                      className="h-9 w-full rounded-lg border border-input bg-background text-foreground px-3 text-sm"
+                    >
+                      {Array.from(
+                        {
+                          length:
+                            (invite.personalizedGuest?.plusOnesAllowed ?? 3) + 1,
+                        },
+                        (_, n) => (
+                          <option key={n} value={n}>
+                            {n + 1} {n === 0 ? 'Guest' : 'Guests'}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </div>
+                )}
               </div>
-
-              {rsvpChoice === 'ATTENDING' && invite.allowPlusOnes && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="rsvp-plus">Additional Guests (+1s)</Label>
-                  <select
-                    id="rsvp-plus"
-                    value={plusOnesCount}
-                    onChange={(e) => setPlusOnesCount(Number(e.target.value))}
-                    className="h-10 w-full rounded-lg border border-input bg-background text-foreground px-3 text-sm"
-                  >
-                    {Array.from(
-                      {
-                        length:
-                          (invite.personalizedGuest?.plusOnesAllowed ?? 3) + 1,
-                      },
-                      (_, n) => (
-                        <option key={n} value={n}>
-                          {n === 0
-                            ? 'Just myself (1 guest total)'
-                            : `+${n} companion${n > 1 ? 's' : ''} (${n + 1} total)`}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </div>
-              )}
 
               {rsvpChoice === 'ATTENDING' && invite.collectDietary && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="rsvp-dietary">
-                    Dietary Requirements or Allergies
-                  </Label>
+                  <Label htmlFor="rsvp-diet">Dietary Notes</Label>
                   <Input
-                    id="rsvp-dietary"
+                    id="rsvp-diet"
                     value={dietaryNotes}
                     onChange={(e) => setDietaryNotes(e.target.value)}
-                    placeholder="e.g. Vegetarian, gluten-free, nut allergy"
+                    placeholder="Vegetarian, gluten-free, allergies..."
                   />
                 </div>
               )}
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="rsvp-song">Song Request (optional)</Label>
-                  <Input
-                    id="rsvp-song"
-                    value={songRequest}
-                    onChange={(e) => setSongRequest(e.target.value)}
-                    placeholder="What brings you to the floor?"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="rsvp-note">Note for the Hosts</Label>
-                  <Input
-                    id="rsvp-note"
-                    value={personalMessage}
-                    onChange={(e) => setPersonalMessage(e.target.value)}
-                    placeholder="Warm wishes..."
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="rsvp-msg">
+                  Message for the Hosts (up to 500 chars)
+                </Label>
+                <Input
+                  id="rsvp-msg"
+                  maxLength={500}
+                  value={personalMessage}
+                  onChange={(e) => setPersonalMessage(e.target.value)}
+                  placeholder="Write a warm wish..."
+                />
               </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className={`w-full rounded-full py-3.5 text-sm font-semibold shadow-md transition-transform hover:scale-[1.01] cursor-pointer disabled:opacity-60 ${theme.accentBg}`}
-              >
-                {submitting ? 'Submitting RSVP...' : 'Confirm RSVP'}
-              </button>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-full py-3.5 text-sm font-semibold shadow-md cursor-pointer disabled:opacity-60"
+                  style={{
+                    backgroundColor: accentColor,
+                    color: template.isDark ? '#111827' : '#ffffff',
+                  }}
+                >
+                  {submitting ? 'Submitting...' : 'Confirm RSVP'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareWhatsAppRsvp}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full border py-3.5 text-sm font-semibold cursor-pointer"
+                  style={{ borderColor: `${accentColor}45` }}
+                >
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                  Reply on WhatsApp
+                </button>
+              </div>
             </form>
           )}
+        </section>
+
+        {/* Share Photo to Guest Gallery */}
+        <section
+          className="rounded-3xl border p-6 shadow-md space-y-4"
+          style={{
+            backgroundColor: template.cardBg,
+            borderColor: `${accentColor}25`,
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <Camera className="h-5 w-5" style={{ color: accentColor }} aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-bold">Share a Photo to the Gallery</h2>
+              <p className="text-xs opacity-75">
+                Photos are reviewed by the host before appearing on the invitation.
+              </p>
+            </div>
+          </div>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!photoUrl.trim()) return;
+              await invitaraApi.submitGuestPhoto(slug, {
+                uploaderName: photoName.trim() || fullName || 'Guest',
+                imageUrl: photoUrl.trim(),
+                caption: photoCaption.trim() || undefined,
+              });
+              setPhotoUrl('');
+              setPhotoCaption('');
+              notify({
+                tone: 'success',
+                title: 'Photo submitted for host approval!',
+              });
+            }}
+            className="grid gap-3 sm:grid-cols-4"
+          >
+            <Input
+              value={photoName}
+              onChange={(e) => setPhotoName(e.target.value)}
+              placeholder="Your name"
+            />
+            <Input
+              type="url"
+              required
+              value={photoUrl}
+              onChange={(e) => setPhotoUrl(e.target.value)}
+              placeholder="Photo URL (https://...)"
+            />
+            <Input
+              value={photoCaption}
+              onChange={(e) => setPhotoCaption(e.target.value)}
+              placeholder="Caption (optional)"
+            />
+            <Button type="submit">Submit Photo</Button>
+          </form>
         </section>
 
         <footer className="text-center text-xs opacity-65 pt-2 pb-6">
           Powered by{' '}
           <Link href="/" className="font-semibold underline underline-offset-4">
             Invitara
-          </Link>{' '}
-          · {invite.organization?.name ?? 'Smart Digital Invitations'}
+          </Link>
         </footer>
       </main>
     </div>
@@ -534,4 +642,3 @@ export default function PublicInvitationPage({
     </Suspense>
   );
 }
-
